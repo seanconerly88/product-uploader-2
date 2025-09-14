@@ -68,10 +68,12 @@ export function useUploadProcess({
   isOpen,
   files,
   onSuccess,
+  manualModelNumber,
 }: {
   isOpen: boolean;
   files: File[];
   onSuccess?: () => void;
+  manualModelNumber?: string;
 }) {
   const [state, setState] = useState<UploadState>(initialState);
 
@@ -187,6 +189,11 @@ export function useUploadProcess({
       filesToUpload.forEach((file) => {
         formData.append("images", file);
       });
+
+      // Include manual model number if provided
+      if (manualModelNumber && manualModelNumber.trim()) {
+        formData.append("manualModel", manualModelNumber.trim());
+      }
 
       try {
         updateState({ statusMessage: "Connecting to server..." });

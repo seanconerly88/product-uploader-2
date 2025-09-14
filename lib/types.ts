@@ -698,6 +698,7 @@ export interface UploadDialogProps {
   onClose: () => void;
   onSuccess?: () => void; // Called when publish is successful
   files: File[];
+  manualModelNumber?: string;
 }
 
 // =====================================================

@@ -46,8 +46,9 @@ export async function POST(request: NextRequest) {
     const model = (formData.get('model') as string) || null
     const brand = (formData.get('brand') as string) || null
     const category = (formData.get('category') as string) || null
+    const manualModel = (formData.get('manualModel') as string) || null
 
-    console.log('📤 [UPLOAD] Files:', files.length, 'Manual data provided:', { productName, model, brand, category })
+    console.log('📤 [UPLOAD] Files:', files.length, 'Manual data provided:', { productName, model, brand, category, manualModel })
 
     // Validation
     if (!files || files.length === 0) {
@@ -73,10 +74,15 @@ export async function POST(request: NextRequest) {
     // Step 0: Analyze images to extract product information
     console.log('🔍 [UPLOAD] Analyzing images with Claude to extract product information...')
     let extractedProductName = productName || null
-    let extractedModel = model || null
+    let extractedModel = model || manualModel || null // Prioritize manual model if provided
     let extractedBrand = brand || null
     const extractedCategory = category || null
     let aiConfidence = 0
+    
+    if (manualModel) {
+      console.log('📝 [UPLOAD] Using manual model number:', manualModel)
+      aiConfidence = 100 // Set high confidence when manual model is provided
+    }
     const _requiresManualInput = false
 
     try {

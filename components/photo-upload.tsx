@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { UploadDialog } from "@/components/upload-dialog";
 import { ImageWithLoader } from "@/components/ui/image-with-loader";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
 export function PhotoUpload() {
@@ -23,6 +25,7 @@ export function PhotoUpload() {
   const [uploading, setUploading] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [manualModelNumber, setManualModelNumber] = useState<string>("");
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -329,6 +332,30 @@ export function PhotoUpload() {
             </div>
           </div>
 
+          {/* Manual Model Number Input */}
+          {files.length > 0 && (
+            <div className="p-4 bg-blue-50 dark:bg-blue-500/10 rounded-lg border border-blue-200 dark:border-blue-500/20">
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="manual-model" className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                    Model Number (Optional)
+                  </Label>
+                  <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                    Leave blank to let AI detect automatically, or specify exact model for more accurate results
+                  </p>
+                </div>
+                <Input
+                  id="manual-model"
+                  value={manualModelNumber}
+                  onChange={(e) => setManualModelNumber(e.target.value)}
+                  placeholder="e.g. iPhone 15 Pro 128GB, Samsung Galaxy S24 Ultra, etc."
+                  className="bg-white dark:bg-white/5"
+                  disabled={uploading}
+                />
+              </div>
+            </div>
+          )}
+
           {/* Selected Files */}
           {files.length > 0 && (
             <div className="space-y-4">
@@ -491,6 +518,7 @@ export function PhotoUpload() {
         onClose={() => setIsDialogOpen(false)}
         onSuccess={handleSuccess}
         files={files}
+        manualModelNumber={manualModelNumber}
       />
     </div>
   );
