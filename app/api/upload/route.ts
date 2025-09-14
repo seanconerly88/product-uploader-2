@@ -293,7 +293,7 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
     let enrichData: Record<string, any> | null = null;
     try {
       // Use the first image for enrichment (or adjust as needed)
-      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:5000';
       const enrichRes = await fetch(`${baseUrl}/api/enrich`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -594,7 +594,7 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
     let platformPricingData = null;
     try {
       console.log('🔍 [UPLOAD] Calling Platform Pricing API...');
-      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:5000';
       const pricingRes = await fetch(`${baseUrl}/api/platform-pricing`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

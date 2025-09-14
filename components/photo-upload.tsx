@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useDropzone } from "react-dropzone";
+import { useRouter } from "next/navigation";
 // Image import removed as it's not used
 import { Upload, X, Trash2, Camera, CameraOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { ImageWithLoader } from "@/components/ui/image-with-loader";
 import { toast } from "sonner";
 
 export function PhotoUpload() {
+  const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -246,6 +248,11 @@ export function PhotoUpload() {
       } else {
         toast.success('✅ Product uploaded! AI is analyzing images in the background.');
         clearAllFiles();
+        
+        // Redirect to dashboard to see the uploaded product
+        setTimeout(() => {
+          router.push('/dashboard');
+        }, 1500); // Give time for toast to be seen
       }
 
     } catch (error) {
