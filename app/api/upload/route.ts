@@ -932,7 +932,7 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
           lastUpdated: new Date().toISOString()
         }
       }
-      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || `https://${process.env.REPLIT_DEV_DOMAIN}` || 'http://localhost:5000';
       const seoRes = await fetch(`${baseUrl}/api/seo`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
