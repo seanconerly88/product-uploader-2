@@ -31,7 +31,6 @@ export async function GET(request: NextRequest) {
         status,
         current_phase,
         is_pipeline_running,
-        error_message,
         brand,
         category,
         created_at,
@@ -112,7 +111,7 @@ export async function GET(request: NextRequest) {
         createdAt: product.created_at,
         updatedAt: product.updated_at,
         thumbnailUrl: primaryImage?.image_url,
-        error: product.error_message,
+        error: null, // Error handling placeholder
         price: undefined, // Will be populated when we add market data
         platforms: getPlatformsFromProduct(product),
         brand: product.brand || 'Unknown',
