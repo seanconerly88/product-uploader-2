@@ -1,1379 +1,724 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { MainLayout } from "@/components/main-layout";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/lib/supabase/client";
 import { useProducts } from "@/lib/supabase/hooks";
-import { RealTimePipelineStatus } from "@/components/real-time-pipeline-status";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/checkbox";
-import { toast } from "sonner";
-import {
-  Search,
-  MoreHorizontal,
-  AlertCircle,
-  CheckCircle,
-  Clock,
-  Activity,
-  Package,
-  TrendingUp,
-  ChevronLeft,
-  ChevronRight,
-  Send,
-  X,
-  FileText,
-  ShoppingBag,
-  Facebook,
-  Globe,
-  SearchX,
-  Trash2,
-} from "lucide-react";
-import {
-  DashboardStats,
-  ProductItem,
-  DashboardFilters,
-  ProductPipelineStatus,
-} from "@/lib/types";
-import { ProductImage } from "@/components/ui/image-with-loader";
+import { MainLayout } from "@/components/main-layout";
 
-// API Data Management
-interface DashboardData {
-  stats: DashboardStats;
-  products: ProductItem[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
+type Product = {
+  id: string;
+  user_id?: string;
+  name: string | null;
+  brand: string | null;
+  model: string | null;
+  category: string | null;
+  ai_confidence: number | null;
+  description: string | null;
+  key_features: string[] | null;
+  technical_specs?: any | null;
+  dimensions?: any | null;
+  status: string | null;
+  current_phase: number | null;
+  item_condition?: string | null;
+  condition_details?: string | null;
+  seo_title?: string | null;
+  meta_description?: string | null;
+  url_slug?: string | null;
+  keywords?: string[] | null;
+  created_at?: string;
+  updated_at?: string;
+  thumbnailUrl?: string | null;
+  primaryImageUrl?: string | null;
+  year_released?: string | null;
+  woocommerce_category_id?: number | null;
+  manufacturer?: string | null;
+  upc?: string | null;
+  item_number?: string | null;
+  product_description?: string | null;
+  width_inches?: number | null;
+  height_inches?: number | null;
+  depth_inches?: number | null;
+  weight_lbs?: number | null;
+  compliance_data?: any;
+  documentation_data?: any;
+  visual_content_needs?: any;
+  analysis_metadata?: any;
+  error_message?: string | null;
+  published_at?: string | null;
+};
+
+type ProductImage = {
+  id: string;
+  product_id: string;
+  storage_path: string;
+  file_name: string;
+  is_primary: boolean;
+  created_at?: string;
+};
+
+type MarketResearchData = {
+  id: string;
+  product_id: string;
+  amazon_price: number | null;
+  amazon_url: string | null;
+  ebay_price: number | null;
+  ebay_url: string | null;
+  msrp: number | null;
+  competitive_price: number | null;
+  amazon_prime_available: boolean | null;
+  amazon_rating: number | null;
+  amazon_review_count: number | null;
+  ebay_new_price_min: number | null;
+  ebay_new_price_max: number | null;
+  ebay_used_price_min: number | null;
+  ebay_used_price_max: number | null;
+  ebay_recent_sold_average: number | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type SEOAnalysisData = {
+  id: string;
+  product_id: string;
+  seo_title: string | null;
+  url_slug: string | null;
+  meta_description: string | null;
+  keywords: string[] | null;
+  tags: string[] | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type ProductAnalysisData = {
+  id: string;
+  product_id: string;
+  product_name: string;
+  model: string | null;
+  confidence: number | null;
+  item_condition: string;
+  condition_details: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+/** ---------- UI helpers ---------- */
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <h4 className="text-sm font-semibold tracking-wide text-neutral-300">{children}</h4>;
 }
 
-const statusConfig = {
-  uploaded: {
-    label: "Uploaded",
-    icon: Activity,
-    variant: "secondary" as const,
-  },
-  uploading: {
-    label: "Uploading",
-    icon: Activity,
-    variant: "secondary" as const,
-  },
-  processing: {
-    label: "Processing",
-    icon: Clock,
-    variant: "secondary" as const,
-  },
-  phase_1: {
-    label: "Phase 1",
-    icon: Clock,
-    variant: "secondary" as const,
-  },
-  phase_2: {
-    label: "Phase 2",
-    icon: Clock,
-    variant: "secondary" as const,
-  },
-  phase_3: {
-    label: "Phase 3",
-    icon: Clock,
-    variant: "secondary" as const,
-  },
-  phase_4: {
-    label: "Phase 4",
-    icon: Clock,
-    variant: "secondary" as const,
-  },
-  paused: {
-    label: "Paused",
-    icon: Clock,
-    variant: "secondary" as const,
-  },
-  completed: {
-    label: "Complete",
-    icon: CheckCircle,
-    variant: "default" as const,
-  },
-  published: {
-    label: "Published",
-    icon: TrendingUp,
-    variant: "default" as const,
-  },
-  error: {
-    label: "Error",
-    icon: AlertCircle,
-    variant: "destructive" as const,
-  },
-  cancelled: {
-    label: "Cancelled",
-    icon: AlertCircle,
-    variant: "destructive" as const,
-  },
-};
+function FieldRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: React.ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-12 gap-3 py-1.5">
+      <div className="col-span-4 text-neutral-400 text-sm">{label}</div>
+      <div className="col-span-8 text-neutral-100 text-sm">{value ?? <span className="opacity-60">—</span>}</div>
+    </div>
+  );
+}
 
-const phaseLabels = {
-  1: "Analysis",
-  2: "Pricing",
-  3: "SEO",
-  4: "Review",
-};
+function MarketResearch({ productId }: { productId: string }) {
+  const [researchData, setResearchData] = useState<MarketResearchData | null>(null);
+  const [loading, setLoading] = useState(false);
 
-// Helper function to format dates with better error handling
-const formatDate = (dateString: string | null | undefined): string => {
-  if (!dateString) return 'Recently';
-  
-  try {
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return 'Recently';
-    
-    const now = new Date();
-    const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
-    
-    if (diffInHours < 1) return 'Just now';
-    if (diffInHours < 24) return `${Math.floor(diffInHours)}h ago`;
-    if (diffInHours < 48) return 'Yesterday';
-    
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined
-    });
-  } catch {
-    return 'Recently';
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from("market_research_data")
+        .select("*")
+        .eq("product_id", productId)
+        .single();
+      
+      if (mounted) {
+        if (!error && data) setResearchData(data);
+        setLoading(false);
+      }
+    })();
+    return () => { mounted = false; };
+  }, [productId]);
+
+  if (loading) {
+    return <div className="h-[120px] rounded-lg bg-neutral-900/40 animate-pulse" />;
   }
-};
 
-export default function Dashboard() {
-  const router = useRouter();
-  
-  // Real-time products hook for live updates
-  const { products: realtimeProducts, loading: productsLoading, error: productsError } = useProducts();
-  
-  const [filters, setFilters] = useState<DashboardFilters>({
-    status: "all",
-    search: "",
-    page: 1,
-    itemsPerPage: 25,  // Show more products per page to see all
-  });
-  
-  // State for dashboard data
-  const [dashboardData, setDashboardData] = useState<DashboardData>({
-    stats: {
-      totalProducts: 0,
-      totalProcessing: 0,
-      totalPaused: 0,
-      totalError: 0,
-      totalCompleted: 0,
-      totalPublished: 0,
-    },
-    products: [],
-    pagination: {
-      page: 1,
-      limit: 3,
-      total: 0,
-      totalPages: 0,
-    },
-  });
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  
-  // State for product selection and publishing
-  const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set());
-  const [publishModalOpen, setPublishModalOpen] = useState(false);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [publishingPlatforms, setPublishingPlatforms] = useState({
-    wordpress: false,
-    ebay: false,
-    amazon: false,
-    facebook: false,
-    other: false,
-  });
+  if (!researchData) {
+    return (
+      <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 text-center">
+        <p className="text-sm text-neutral-400">No market research data available yet</p>
+      </div>
+    );
+  }
 
-  // Fetch dashboard stats - currently unused but kept for potential future use
-  // const fetchStats = async () => {
-  //   try {
-  //     const response = await fetch('/api/dashboard/stats');
-  //     if (!response.ok) {
-  //       throw new Error('Failed to fetch stats');
-  //     }
-  //     const stats = await response.json();
-  //     setDashboardData(prev => ({ ...prev, stats }));
-  //   } catch (err) {
-  //     console.error('Error fetching stats:', err);
-  //     setError(err instanceof Error ? err.message : 'Failed to fetch stats');
-  //   }
-  // };
+  return (
+    <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <FieldRow 
+            label="Amazon Price ($)" 
+            value={researchData.amazon_price ? `${researchData.amazon_price.toFixed(2)}` : "—"} 
+          />
+          <FieldRow 
+            label="Amazon Link" 
+            value={researchData.amazon_url ? (
+              <a href={researchData.amazon_url} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline text-xs">
+                View on Amazon
+              </a>
+            ) : "—"} 
+          />
+          <FieldRow 
+            label="eBay Price ($)" 
+            value={researchData.ebay_price ? `${researchData.ebay_price.toFixed(2)}` : "—"} 
+          />
+          <FieldRow 
+            label="eBay Link" 
+            value={researchData.ebay_url ? (
+              <a href={researchData.ebay_url} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline text-xs">
+                View on eBay
+              </a>
+            ) : "—"} 
+          />
+        </div>
+        <div>
+          <FieldRow label="MSRP ($)" value={researchData.msrp ? researchData.msrp.toFixed(2) : "—"} />
+          <FieldRow label="Competitive Price ($)" value={researchData.competitive_price ? researchData.competitive_price.toFixed(2) : "—"} />
+          <FieldRow label="Amazon Rating" value={researchData.amazon_rating ? researchData.amazon_rating.toFixed(1) : "—"} />
+          <FieldRow label="Amazon Reviews" value={researchData.amazon_review_count || "—"} />
+        </div>
+      </div>
+    </div>
+  );
+}
 
-  // Fetch dashboard products
-  const _fetchProducts = async () => {
-    try {
-      const params = new URLSearchParams({
-        page: filters.page.toString(),
-        limit: filters.itemsPerPage.toString(),
-      });
-      
-      if (filters.status !== 'all') {
-        params.append('status', filters.status);
-      }
-      
-      if (filters.search) {
-        params.append('search', filters.search);
-      }
+function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: () => void }) {
+  const [generating, setGenerating] = useState(false);
+  const [seoData, setSeoData] = useState<SEOAnalysisData | null>(null);
 
-      const response = await fetch(`/api/dashboard/products?${params}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch products');
-      }
-      
-      const data = await response.json();
-      setDashboardData(prev => ({ 
-        ...prev, 
-        products: data.products,
-        pagination: data.pagination 
-      }));
-    } catch (err) {
-      console.error('Error fetching products:', err);
-      setError(err instanceof Error ? err.message : 'Failed to fetch products');
-    }
-  };
-
-  // Fetch stats from API
-  const refreshStats = async () => {
-    try {
-      const response = await fetch('/api/dashboard/stats');
-      if (response.ok) {
-        const stats = await response.json();
-        setDashboardData(prev => ({ ...prev, stats }));
-        console.log('📊 [Dashboard] Stats refreshed from API:', stats);
-      }
-    } catch (error) {
-      console.error('Error fetching stats:', error);
-    }
-  };
-
-  // Initial stats fetch only - rely on real-time updates for changes
   useEffect(() => {
-    refreshStats();
-  }, []);
-
-  // Update dashboard data when real-time products change
-  useEffect(() => {
-    console.log('📊 [Dashboard] useEffect triggered:', {
-      realtimeProducts: realtimeProducts?.length || 0,
-      productsLoading,
-      productsError,
-    });
-
-    // Debug: Check thumbnailUrl data
-    if (realtimeProducts && realtimeProducts.length > 0) {
-      console.log('🖼️ [Dashboard] Raw products from API:', realtimeProducts.slice(0, 2));
-      console.log('🖼️ [Dashboard] Image URLs debug:', realtimeProducts.map(p => ({
-        id: p.id,
-        name: p.name,
-        thumbnailUrl: (p as any).thumbnailUrl,
-        hasImage: !!(p as any).thumbnailUrl
-      })));
-    }
-
-    if (realtimeProducts && realtimeProducts.length > 0) {
-      console.log('✅ [Dashboard] Processing', realtimeProducts.length, 'products');
-      console.log('📊 [Dashboard] Product statuses:', realtimeProducts.map(p => ({ id: p.id, name: p.name, status: p.status })));
+    let mounted = true;
+    (async () => {
+      const { data, error } = await supabase
+        .from("seo_analysis_data")
+        .select("*")
+        .eq("product_id", product.id)
+        .single();
       
-      // Don't refresh stats - use real-time calculated stats instead
-      
-      // Calculate real-time stats from products as fallback
-      const processingStatuses = ['uploaded', 'processing', 'phase_1', 'phase_2', 'phase_3', 'phase_4'];
-      const stats = {
-        totalProducts: realtimeProducts.length, // ← Fixed: Include total count
-        totalProcessing: realtimeProducts.filter(p => processingStatuses.includes(p.status)).length,
-        totalPaused: realtimeProducts.filter(p => p.status === 'paused').length,
-        totalError: realtimeProducts.filter(p => p.status === 'error').length,
-        totalCompleted: realtimeProducts.filter(p => p.status === 'completed').length,
-        totalPublished: realtimeProducts.filter(p => p.status === 'published').length,
-      };
-      
-      // Apply filters to products
-      let filteredProducts = realtimeProducts;
-      
-      if (filters.status !== "all") {
-        filteredProducts = realtimeProducts.filter(p => p.status === filters.status);
+      if (mounted && !error && data) {
+        setSeoData(data);
       }
-      
-      if (filters.search) {
-        const searchTerm = filters.search.toLowerCase().trim();
-        if (searchTerm) {
-          filteredProducts = filteredProducts.filter(p => {
-            const searchableFields = [
-              p.name,
-              p.model,
-              p.brand,
-              p.category,
-              p.description,
-              p.status,
-              p.id, // Allow searching by ID
-            ].filter(Boolean); // Remove null/undefined values
-            
-            return searchableFields.some(field => 
-              field?.toString().toLowerCase().includes(searchTerm)
-            );
-          });
-        }
-      }
-      
-      // Calculate pagination
-      const totalFiltered = filteredProducts.length;
-      const totalPages = Math.ceil(totalFiltered / filters.itemsPerPage);
-      const startIndex = (filters.page - 1) * filters.itemsPerPage;
-      const paginatedProducts = filteredProducts.slice(startIndex, startIndex + filters.itemsPerPage);
-      
-      setDashboardData({
-        stats,
-        products: paginatedProducts.map(p => ({
-          id: p.id,
-          name: p.name || 'Untitled Product',
-          model: p.model || 'Unknown Model',
-          status: p.status as ProductPipelineStatus,
-          currentPhase: (p.current_phase || 1) as any, // Type fix - will be properly typed later
-          progress: p.progress || 0,
-          thumbnailUrl: (p as any).thumbnailUrl, // Preserve thumbnailUrl from API response
-          createdAt: p.created_at,
-          updatedAt: p.updated_at,
-          isProcessing: p.status === 'processing',
-          aiConfidence: p.ai_confidence || 0,
-        })),
-        pagination: {
-          page: filters.page,
-          limit: filters.itemsPerPage,
-          total: totalFiltered,
-          totalPages,
-        },
-      });
-    } else {
-      console.log('❌ [Dashboard] No products found or empty array');
-      // Set empty state but keep existing pagination structure
-      setDashboardData(prev => ({
-        ...prev,
-        products: [],
-        stats: {
-          totalProducts: 0, // ← Fixed: Include total count in empty state too
-          totalProcessing: 0,
-          totalPaused: 0,
-          totalError: 0,
-          totalCompleted: 0,
-          totalPublished: 0,
-        }
-      }));
-    }
-    
-    setIsLoading(productsLoading);
-    setError(productsError);
-  }, [realtimeProducts, filters, productsLoading, productsError]);
+    })();
+    return () => { mounted = false; };
+  }, [product.id]);
 
-  // Use the products from state (already filtered and paginated by API)
-  const paginatedProducts = dashboardData.products;
-  const { pagination } = dashboardData;
-
-  const getStatusCount = (status: ProductPipelineStatus) => {
-    // For now, we calculate this from the stats data
-    switch (status) {
-      case 'processing':
-        return dashboardData.stats.totalProcessing;
-      case 'completed':
-        return dashboardData.stats.totalCompleted;
-      case 'error':
-        return dashboardData.stats.totalError;
-      case 'paused':
-        return dashboardData.stats.totalPaused;
-      case 'published':
-        return dashboardData.stats.totalPublished;
-      default:
-        return 0;
-    }
-  };
-
-  const handlePageChange = (newPage: number) => {
-    setFilters((prev) => ({ ...prev, page: newPage }));
-  };
-
-  const handleStatusChange = (status: ProductPipelineStatus | "all") => {
-    setFilters((prev) => ({ ...prev, status, page: 1 })); // Reset to page 1 when filtering
-  };
-
-  // Debounced search to improve performance
-  const [searchInput, setSearchInput] = useState(filters.search);
-  
-  // Debounce search input
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      setFilters((prev) => ({ ...prev, search: searchInput.trim(), page: 1 }));
-    }, 300); // 300ms delay
-
-    return () => clearTimeout(timeoutId);
-  }, [searchInput]);
-
-  const handleSearchChange = (search: string) => {
-    setSearchInput(search);
-  };
-
-  const handleClearSearch = () => {
-    setSearchInput("");
-    setFilters((prev) => ({ ...prev, search: "", page: 1 }));
-  };
-
-  const handleProductClick = (productId: string) => {
-    router.push(`/dashboard/pipeline/${productId}`);
-  };
-
-
-
-  const stopPropagation = (e: React.MouseEvent) => {
-    e.stopPropagation();
-  };
-
-  // Handle product selection
-  const handleProductSelect = (productId: string, checked: boolean) => {
-    setSelectedProducts(prev => {
-      const newSet = new Set(prev);
-      if (checked) {
-        newSet.add(productId);
-      } else {
-        newSet.delete(productId);
-      }
-      return newSet;
-    });
-  };
-
-  // Handle select all/none
-  const handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      const allProductIds = new Set(paginatedProducts.map(p => p.id));
-      setSelectedProducts(allProductIds);
-    } else {
-      setSelectedProducts(new Set());
-    }
-  };
-
-  // Handle platform selection
-  const handlePlatformChange = (platform: string, checked: boolean) => {
-    setPublishingPlatforms(prev => ({
-      ...prev,
-      [platform]: checked,
-    }));
-  };
-
-  // Handle publishing
-  const handlePublish = async () => {
-    const selectedPlatforms = Object.entries(publishingPlatforms)
-      .filter(([_, enabled]) => enabled)
-      .map(([platform, _]) => platform);
-
-    if (selectedPlatforms.length === 0) {
-      toast.error("Please select at least one platform to publish to");
-      return;
-    }
-
+  const generateSEO = async () => {
+    setGenerating(true);
     try {
-      toast.loading(`Publishing ${selectedProducts.size} products to ${selectedPlatforms.join(', ')}...`);
+      // Get marketplace data for SEO context
+      const { data: marketData } = await supabase
+        .from("market_research_data")
+        .select("amazon_price, ebay_price, msrp")
+        .eq("product_id", product.id)
+        .single();
       
-      // Mock API call - replace with actual publish endpoint
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      toast.dismiss();
-      toast.success(`✅ Successfully published ${selectedProducts.size} products to ${selectedPlatforms.join(', ')}`);
-      
-      // Reset selection and close modal
-      setSelectedProducts(new Set());
-      setPublishModalOpen(false);
-      setPublishingPlatforms({
-        wordpress: false,
-        ebay: false,
-        amazon: false,
-        facebook: false,
-        other: false,
-      });
-      
-    } catch {
-      toast.dismiss();
-      toast.error("Failed to publish products. Please try again.");
-    }
-  };
-
-  // Handle delete products
-  const handleDelete = async () => {
-    try {
-      const selectedCount = selectedProducts.size;
-      const selectedIds = Array.from(selectedProducts);
-      
-      console.log('🗑️ [DASHBOARD] Starting delete operation for:', selectedIds);
-      
-      const loadingToast = toast.loading(`Deleting ${selectedCount} product${selectedCount !== 1 ? 's' : ''}...`);
-      
-      // Call the real delete API
-      const response = await fetch('/api/products/bulk-delete', {
-        method: 'DELETE',
+      const response = await fetch('/api/seo', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productIds: selectedIds })
+        body: JSON.stringify({
+          productId: product.id,
+          productModel: product.model,
+          productName: product.name,
+          brand: product.brand,
+          condition: product.item_condition || 'Good',
+          description: product.description,
+          keyFeatures: product.key_features || [],
+          marketplaceData: {
+            amazonPrice: marketData?.amazon_price,
+            ebayPrice: marketData?.ebay_price,
+            msrp: marketData?.msrp,
+          }
+        })
       });
 
       const result = await response.json();
-      
-      toast.dismiss(loadingToast);
-      
-      if (!response.ok) {
-        throw new Error(result.error || `Delete failed with status ${response.status}`);
+      if (result.data) {
+        setSeoData(result.data);
+        onGenerate();
       }
-
-      if (result.success) {
-        console.log('✅ [DASHBOARD] Delete successful:', result);
-        
-        toast.success(`✅ ${result.message}`);
-        
-        // Show additional info if some products weren't found
-        if (result.notFound && result.notFound.length > 0) {
-          setTimeout(() => {
-            toast.warning(`⚠️ ${result.notFound.length} product(s) were already deleted or not found`);
-          }, 1000);
-        }
-        
-        // Reset selection and close modal
-        setSelectedProducts(new Set());
-        setDeleteModalOpen(false);
-        
-        // Real-time updates should automatically refresh the products list
-        // No need to manually refresh - the useProducts hook will handle it
-        console.log('🔄 [DASHBOARD] Waiting for real-time updates...');
-        
-      } else {
-        throw new Error(result.error || 'Delete operation failed');
-      }
-      
     } catch (error) {
-      console.error('❌ [DASHBOARD] Delete error:', error);
-      toast.dismiss();
-      toast.error(`Failed to delete products: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      console.error('SEO generation failed:', error);
+    }
+    setGenerating(false);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <SectionTitle>SEO Analysis</SectionTitle>
+        <button
+          onClick={generateSEO}
+          disabled={generating}
+          className="px-3 py-1 text-xs bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white rounded-md transition"
+        >
+          {generating ? 'Generating...' : seoData ? 'Regenerate' : 'Generate'}
+        </button>
+      </div>
+      
+      {seoData ? (
+        <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 space-y-3">
+          <div>
+            <label className="text-xs text-neutral-400 uppercase tracking-wide">SEO Title</label>
+            <div className="text-sm text-neutral-100 bg-neutral-800/50 p-2 rounded mt-1">
+              {seoData.seo_title}
+            </div>
+            <div className="text-xs text-neutral-400 mt-1">{seoData.seo_title?.length || 0}/60</div>
+          </div>
+          
+          <div>
+            <label className="text-xs text-neutral-400 uppercase tracking-wide">URL Slug</label>
+            <div className="text-sm text-neutral-100 bg-neutral-800/50 p-2 rounded mt-1 font-mono">
+              {seoData.url_slug}
+            </div>
+          </div>
+          
+          <div>
+            <label className="text-xs text-neutral-400 uppercase tracking-wide">Meta Description</label>
+            <div className="text-sm text-neutral-100 bg-neutral-800/50 p-2 rounded mt-1">
+              {seoData.meta_description}
+            </div>
+            <div className="text-xs text-neutral-400 mt-1">{seoData.meta_description?.length || 0}/160</div>
+          </div>
+          
+          <div>
+            <label className="text-xs text-neutral-400 uppercase tracking-wide">Keywords</label>
+            <div className="flex flex-wrap gap-1 mt-1">
+              {seoData.keywords?.map((keyword: string, i: number) => (
+                <span key={i} className="px-2 py-1 bg-blue-600/20 text-blue-300 text-xs rounded">
+                  {keyword}
+                </span>
+              ))}
+            </div>
+          </div>
+          
+          <div>
+            <label className="text-xs text-neutral-400 uppercase tracking-wide">Tags</label>
+            <div className="flex flex-wrap gap-1 mt-1">
+              {seoData.tags?.map((tag: string, i: number) => (
+                <span key={i} className="px-2 py-1 bg-purple-600/20 text-purple-300 text-xs rounded">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 text-center">
+          <p className="text-sm text-neutral-400">No SEO analysis generated yet</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Badge({ tone = "ready", children }: { tone?: "ready" | "uploaded" | "analyzing" | "enriching_analysis" | "enriching_specs" | "enriching_pricing" | "failed" | "processing" | "completed"; children: React.ReactNode }) {
+  const map: Record<string, string> = {
+    ready: "bg-emerald-900/40 text-emerald-300 ring-1 ring-emerald-700/40",
+    uploaded: "bg-sky-900/30 text-sky-300 ring-1 ring-sky-700/40",
+    analyzing: "bg-amber-900/30 text-amber-300 ring-1 ring-amber-700/40",
+    enriching_analysis: "bg-indigo-900/30 text-indigo-300 ring-1 ring-indigo-700/40",
+    enriching_specs: "bg-purple-900/30 text-purple-300 ring-1 ring-purple-700/40", 
+    enriching_pricing: "bg-blue-900/30 text-blue-300 ring-1 ring-blue-700/40",
+    processing: "bg-amber-900/30 text-amber-300 ring-1 ring-amber-700/40",
+    completed: "bg-emerald-900/40 text-emerald-300 ring-1 ring-emerald-700/40",
+    failed: "bg-rose-900/30 text-rose-300 ring-1 ring-rose-700/40",
+  };
+  return (
+    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${map[tone] || map.ready}`}>{children}</span>
+  );
+}
+
+function JsonToRows({ json }: { json: any }) {
+  const parsed = useMemo(() => {
+    if (!json) return null;
+    try {
+      return typeof json === "string" ? JSON.parse(json) : json;
+    } catch {
+      return null;
+    }
+  }, [json]);
+
+  if (!parsed || typeof parsed !== "object") {
+    return <div className="text-sm text-neutral-400">—</div>;
+  }
+
+  const entries = Object.entries(parsed);
+  if (!entries.length) {
+    return <div className="text-sm text-neutral-400">—</div>;
+  }
+
+  return (
+    <div className="divide-y divide-neutral-800/70 rounded-md bg-neutral-900/40 ring-1 ring-neutral-800">
+      {entries.map(([k, v]) => (
+        <div key={k} className="px-3 py-2 grid grid-cols-12 gap-3">
+          <div className="col-span-5 text-neutral-400 text-xs">{k}</div>
+          <div className="col-span-7 text-neutral-100 text-sm break-words">
+            {typeof v === "object" ? JSON.stringify(v) : String(v)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ImageStrip({ images }: { images: ProductImage[] }) {
+  if (!images?.length) return null;
+
+  const sorted = [...images].sort((a, b) => Number(b.is_primary) - Number(a.is_primary));
+
+  return (
+    <div className="w-full">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        {sorted.map((img) => (
+          <div
+            key={img.id}
+            className={`relative aspect-[4/3] rounded-md overflow-hidden ring-1 ring-neutral-800 bg-neutral-900/60 ${img.is_primary ? "col-span-2 md:col-span-2 lg:col-span-2" : ""}`}
+            title={img.is_primary ? "Primary image" : undefined}
+          >
+            <img
+              src={`/api/storage/${img.storage_path}`}
+              alt="Product"
+              className="absolute inset-0 w-full h-full object-contain bg-neutral-950"
+            />
+            {img.is_primary && (
+              <span className="absolute left-2 top-2 text-[10px] uppercase tracking-wide bg-emerald-900/50 text-emerald-200 px-1.5 py-0.5 rounded">
+                Primary
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ExpandedResults({ product, onUpdate }: { product: Product; onUpdate: () => void }) {
+  const [images, setImages] = useState<ProductImage[]>([]);
+  const [loadingImages, setLoadingImages] = useState<boolean>(false);
+  const [condition, setCondition] = useState(product.item_condition || 'Good');
+  const [conditionDetails, setConditionDetails] = useState(product.condition_details || '');
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      setLoadingImages(true);
+      const { data, error } = await supabase
+        .from("product_images")
+        .select("id, product_id, storage_path, file_name, is_primary, created_at")
+        .eq("product_id", product.id)
+        .order("is_primary", { ascending: false })
+        .order("created_at", { ascending: true });
+
+      if (mounted) {
+        if (!error && data) setImages(data as ProductImage[]);
+        setLoadingImages(false);
+      }
+    })();
+
+    return () => { mounted = false; };
+  }, [product.id]);
+
+  const updateCondition = async () => {
+    const { error } = await supabase
+      .from('products')
+      .update({
+        item_condition: condition,
+        condition_details: conditionDetails
+      })
+      .eq('id', product.id);
+
+    if (!error) {
+      onUpdate();
     }
   };
 
   return (
+    <div className="mt-5 space-y-6">
+      <div className="px-2">
+        {loadingImages ? (
+          <div className="h-28 rounded-md bg-neutral-900/40 animate-pulse" />
+        ) : (
+          <ImageStrip images={images} />
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-5">
+          <div className="space-y-2">
+            <SectionTitle>Identification</SectionTitle>
+            <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4">
+              <FieldRow label="Name" value={product.name} />
+              <FieldRow label="Brand" value={product.brand} />
+              <FieldRow label="Model" value={product.model} />
+              <FieldRow label="Category" value={product.category} />
+              <FieldRow
+                label="AI Confidence"
+                value={
+                  product.ai_confidence !== null && product.ai_confidence !== undefined
+                    ? `${Math.round(product.ai_confidence * 100)}%`
+                    : "—"
+                }
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <SectionTitle>Condition</SectionTitle>
+            <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 space-y-3">
+              <div>
+                <label className="text-xs text-neutral-400 uppercase tracking-wide">Item Condition</label>
+                <select
+                  value={condition}
+                  onChange={(e) => setCondition(e.target.value)}
+                  onBlur={updateCondition}
+                  className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm"
+                >
+                  <option value="New">New</option>
+                  <option value="Like New">Like New</option>
+                  <option value="Good">Good</option>
+                  <option value="Fair">Fair</option>
+                  <option value="Poor">Poor</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-neutral-400 uppercase tracking-wide">Condition Details</label>
+                <textarea
+                  value={conditionDetails}
+                  onChange={(e) => setConditionDetails(e.target.value)}
+                  onBlur={updateCondition}
+                  placeholder="Describe the item's condition..."
+                  className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-20 resize-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <SectionTitle>Market Research</SectionTitle>
+            <MarketResearch productId={product.id} />
+          </div>
+
+          <div className="space-y-2">
+            <SectionTitle>Description</SectionTitle>
+            <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 text-sm text-neutral-100">
+              {product.description || <span className="opacity-60">—</span>}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <SectionTitle>Key features</SectionTitle>
+            <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4">
+              {product.key_features?.length ? (
+                <ul className="list-disc pl-5 space-y-1 text-sm text-neutral-100">
+                  {product.key_features.map((f, i) => (
+                    <li key={i}>{f}</li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="text-sm text-neutral-400">—</div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-5">
+          <div className="space-y-2">
+            <SectionTitle>Specifications</SectionTitle>
+            <JsonToRows json={product.technical_specs} />
+          </div>
+
+          <div className="space-y-2">
+            <SectionTitle>Dimensions</SectionTitle>
+            <JsonToRows json={product.dimensions} />
+          </div>
+
+          <SEOAnalysis product={product} onGenerate={onUpdate} />
+
+          <div className="space-y-2">
+            <SectionTitle>Publish</SectionTitle>
+            <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4">
+              <button
+                type="button"
+                className="w-full px-4 py-2 rounded-md bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition"
+                onClick={() => alert("Publishing to WooCommerce - Feature coming soon!")}
+              >
+                Publish to WooCommerce
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Dashboard() {
+  const { products: realtimeProducts, loading } = useProducts();
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+
+  const products = realtimeProducts as Product[];
+
+  const refreshProduct = async () => {
+    // Refresh products is handled by the useProducts hook
+  };
+
+  if (loading) {
+    return (
+      <MainLayout>
+        <div className="container mx-auto px-4 py-8">
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-xl font-semibold text-neutral-100">Product Dashboard</h2>
+              <p className="text-sm text-neutral-400 mt-1">
+                Your AI-powered product research and listing automation.
+              </p>
+            </div>
+            <div className="space-y-4">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="h-[120px] rounded-xl bg-neutral-900/40 animate-pulse" />
+              ))}
+            </div>
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  return (
     <MainLayout>
-      <div className="p-6 space-y-6">
-        {/* Header */}
-        <div className="flex justify-between items-start">
+      <div className="container mx-auto px-4 py-8">
+        <div className="space-y-6">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">
-              Warehouse Dashboard
-            </h1>
-            <p className="text-muted-foreground mt-2">
-              5-Stage Product Processing Pipeline
+            <h2 className="text-xl font-semibold text-neutral-100">Product Dashboard</h2>
+            <p className="text-sm text-neutral-400 mt-1">
+              Your AI-powered product research and listing automation.
             </p>
           </div>
-          
-          {/* Action Buttons - show when products selected */}
-          {selectedProducts.size > 0 && (
-            <div className="flex items-center gap-2">
-              <Button 
-                onClick={() => setDeleteModalOpen(true)}
-                variant="destructive"
-                className="flex items-center gap-2"
-              >
-                <Trash2 className="h-4 w-4" />
-                Delete ({selectedProducts.size})
-              </Button>
-              <Button 
-                onClick={() => setPublishModalOpen(true)}
-                className="bg-green-600 hover:bg-green-700 text-white flex items-center gap-2"
-              >
-                <Send className="h-4 w-4" />
-                Publish ({selectedProducts.size})
-              </Button>
+
+          {!products.length && (
+            <div className="text-center py-12">
+              <p className="text-neutral-400">No products yet. Upload some images to get started!</p>
             </div>
           )}
-        </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Total Products
-              </CardTitle>
-              <Package className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{dashboardData.stats.totalProducts}</div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Processing
-              </CardTitle>
-              <Clock className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {dashboardData.stats.totalProcessing}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Completed
-              </CardTitle>
-              <CheckCircle className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {dashboardData.stats.totalCompleted}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Errors
-              </CardTitle>
-              <AlertCircle className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{dashboardData.stats.totalError}</div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Real-time Pipeline Status */}
-        {dashboardData.stats.totalProcessing > 0 && <RealTimePipelineStatus />}
-
-        {/* Product Management */}
-        <Card>
-          <CardHeader className="space-y-4">
-            <div className="flex items-center justify-between">
-              <CardTitle>Product Management</CardTitle>
-              {paginatedProducts.length > 0 && (
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    checked={selectedProducts.size === paginatedProducts.length && paginatedProducts.length > 0}
-                    onCheckedChange={handleSelectAll}
-                  />
-                  <span className="text-sm text-muted-foreground">
-                    Select All
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Enhanced Search */}
-            <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
-              <div className="relative max-w-sm w-full sm:w-auto">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                <Input
-                  placeholder="Search by name, model, brand, category..."
-                  value={searchInput}
-                  onChange={(e) => handleSearchChange(e.target.value)}
-                  className="pl-9 pr-10"
-                />
-                {searchInput && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleClearSearch}
-                    className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 hover:bg-muted rounded-full"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
+          <div className="space-y-4">
+            {products.map((product) => {
+              const isCompleted = product.status?.toLowerCase() === "completed";
+              const isProcessing = product.status && !['completed', 'error'].includes(product.status);
               
-              {/* Search Results Info */}
-              {filters.search && (
-                <div className="text-sm text-muted-foreground">
-                  {pagination.total === 0 ? (
-                    <span className="text-orange-600">No results found for "{filters.search}"</span>
-                  ) : (
-                    <span>
-                      Found {pagination.total} result{pagination.total !== 1 ? 's' : ''} for &quot;{filters.search}&quot;
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
+              const chipTone: "ready" | "uploaded" | "analyzing" | "enriching_analysis" | "enriching_specs" | "enriching_pricing" | "failed" | "processing" | "completed" = (() => {
+                const s = (product.status || "").toLowerCase();
+                if (s === "completed") return "completed";
+                if (s === "uploading") return "uploaded";
+                if (s === "processing") return "processing";
+                if (s.includes("phase_1")) return "analyzing";
+                if (s.includes("phase_2")) return "enriching_pricing";
+                if (s.includes("phase_3")) return "enriching_specs";
+                if (s.includes("phase_4")) return "enriching_analysis";
+                if (s === "error") return "failed";
+                return "uploaded";
+              })();
 
-            {/* Filter Tabs */}
-            <Tabs
-              value={filters.status}
-              onValueChange={(value) =>
-                handleStatusChange(value as ProductPipelineStatus | "all")
-              }
-            >
-              <TabsList className="w-full">
-                <TabsTrigger value="all" className="flex-1">
-                  All ({pagination.total})
-                </TabsTrigger>
-                <TabsTrigger value="processing" className="flex-1">
-                  Processing ({getStatusCount("processing")})
-                </TabsTrigger>
-                <TabsTrigger value="completed" className="flex-1">
-                  Completed ({getStatusCount("completed")})
-                </TabsTrigger>
-                <TabsTrigger value="error" className="flex-1">
-                  Errors ({getStatusCount("error")})
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {paginatedProducts.length === 0 ? (
-                <div className="text-center py-12">
-                  <div className="mx-auto w-24 h-24 bg-muted rounded-full flex items-center justify-center mb-4">
-                    {filters.search ? (
-                      <SearchX className="h-8 w-8 text-muted-foreground" />
-                    ) : filters.status !== 'all' ? (
-                      <Clock className="h-8 w-8 text-muted-foreground" />
-                    ) : (
-                      <Package className="h-8 w-8 text-muted-foreground" />
-                    )}
-                  </div>
-                  <h3 className="text-lg font-semibold mb-2">
-                    {filters.search 
-                      ? 'No products found' 
-                      : filters.status === 'processing' 
-                        ? 'No processing products'
-                        : filters.status === 'completed' 
-                          ? 'No completed products'
-                          : filters.status === 'error' 
-                            ? 'No products with errors'
-                            : filters.status === 'paused'
-                              ? 'No paused products'
-                              : dashboardData.stats.totalProducts === 0
-                                ? 'No products yet'
-                                : 'No products found'
-                    }
-                  </h3>
-                  <p className="text-muted-foreground">
-                    {filters.search 
-                      ? `No products match your search "${filters.search}". Try different keywords or clear the search.`
-                      : filters.status !== 'all' && dashboardData.stats.totalProducts > 0
-                        ? filters.status === 'processing'
-                          ? 'All your products have completed processing. Upload new products to see them here.'
-                          : filters.status === 'completed'
-                            ? 'No products have completed processing yet. Check back as your products finish processing.'
-                            : filters.status === 'error'
-                              ? 'Great! No products have encountered errors during processing.'
-                              : 'Try selecting a different status filter.'
-                        : dashboardData.stats.totalProducts === 0
-                          ? 'Start by uploading some products to see them here.'
-                          : 'Try adjusting your filters or search terms.'
-                    }
-                  </p>
-                  {filters.search && (
-                    <Button 
-                      variant="outline" 
-                      onClick={handleClearSearch}
-                      className="mt-4"
-                    >
-                      Clear Search
-                    </Button>
-                  )}
-                  {filters.status !== 'all' && dashboardData.stats.totalProducts > 0 && !filters.search && (
-                    <Button 
-                      variant="outline" 
-                      onClick={() => handleStatusChange('all')}
-                      className="mt-4"
-                    >
-                      View All Products
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                paginatedProducts.map((product) => {
-                const config = statusConfig[product.status] || {
-                  label: product.status || "Unknown",
-                  icon: Package,
-                  variant: "secondary" as const,
-                };
-                const StatusIcon = config.icon;
+              const statusText = (() => {
+                const s = (product.status || "").toLowerCase();
+                if (s === "completed") return "ready";
+                if (s === "processing") return "analyzing";
+                if (s.includes("phase_1")) return "analyzing product";
+                if (s.includes("phase_2")) return "researching prices";
+                if (s.includes("phase_3")) return "generating content";
+                if (s.includes("phase_4")) return "finalizing";
+                if (s === "error") return "failed";
+                return "uploaded";
+              })();
 
-                return (
-                  <Card
-                    key={product.id}
-                    className="transition-all hover:shadow-sm cursor-pointer"
-                    onClick={() => handleProductClick(product.id)}
+              return (
+                <div key={product.id} className="rounded-xl ring-1 ring-neutral-700/50 bg-gradient-to-br from-neutral-900/80 to-neutral-950/90 shadow-lg overflow-hidden">
+                  <div 
+                    className={`flex items-start justify-between gap-4 px-6 py-4 bg-neutral-800/30 ${isCompleted ? 'cursor-pointer hover:bg-neutral-800/50 transition-colors' : ''}`}
+                    onClick={() => {
+                      if (isCompleted) {
+                        setExpanded(prev => ({ ...prev, [product.id]: !prev[product.id] }));
+                      }
+                    }}
                   >
-                    <CardContent className="p-4 sm:p-6">
-                      {/* Mobile Layout */}
-                      <div className="block sm:hidden space-y-4">
-                        {/* Header Row */}
-                        <div className="flex items-start justify-between">
-                          <div className="flex items-center gap-3 flex-1 min-w-0">
-                            <Checkbox
-                              checked={selectedProducts.has(product.id)}
-                              onCheckedChange={(checked) => handleProductSelect(product.id, checked as boolean)}
-                              onClick={stopPropagation}
-                              className="flex-shrink-0"
-                            />
-                            <ProductImage 
-                              src={product.thumbnailUrl} 
-                              productName={product.name}
-                              size="sm"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <h3 className="font-semibold text-base truncate">
-                                {product.name}
-                              </h3>
-                              <div className="flex items-center gap-2 mt-1">
-                                <Badge
-                                  variant={config.variant}
-                                  className="flex items-center gap-1 text-xs"
-                                >
-                                  <StatusIcon className="h-3 w-3" />
-                                  {config.label}
-                                </Badge>
-                                <span className="text-xs text-muted-foreground">
-                                  Stage {product.currentPhase}/5
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                          <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                            {product.status === "processing" && (
-                              <div className="text-sm font-medium">
-                                {product.progress}%
-                              </div>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0"
-                              onClick={stopPropagation}
-                            >
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
-
-                        {/* Status Content */}
-                        <div className="space-y-3">
-                          {product.status === "completed" && (
-                            <div className="flex flex-wrap items-center gap-2 text-sm">
-                              <CheckCircle className="h-4 w-4 text-green-600" />
-                              <span>All stages complete</span>
-                              {product.price && (
-                                <span className="font-semibold text-green-600">
-                                  $ {product.price}
-                                </span>
-                              )}
-                              {product.analysisData?.confidence && (
-                                <span className="text-muted-foreground">
-                                  {product.analysisData.confidence}% confidence
-                                </span>
-                              )}
-                            </div>
-                          )}
-
-                          {product.status === "processing" && (
-                            <div className="space-y-2">
-                              <div className="text-sm text-muted-foreground">
-                                {
-                                  phaseLabels[
-                                    product.currentPhase as keyof typeof phaseLabels
-                                  ]
-                                }{" "}
-                                ({product.currentPhase}/4 completed)
-                              </div>
-                              <Progress
-                                value={product.progress}
-                                className="h-2"
-                              />
-                              
-                              {/* Show current phase analysis data on mobile */}
-                              {product.analysisData?.confidence && product.currentPhase >= 1 && (
-                                <div className="text-xs text-muted-foreground">
-                                  AI Analysis: {product.analysisData.confidence}% • {product.analysisData.condition || 'condition unknown'}
-                                </div>
-                              )}
-                              
-                              {product.marketData?.averagePrice && product.currentPhase >= 2 && (
-                                <div className="text-xs text-muted-foreground">
-                                  Market: ${product.marketData.averagePrice} • {product.marketData.marketDemand || 'demand unknown'}
-                                </div>
-                              )}
-                            </div>
-                          )}
-
-                          {product.status === "error" && product.error && (
-                            <div className="space-y-2">
-                              <div className="text-sm font-medium text-red-600">
-                                Stage {product.currentPhase} Error:
-                              </div>
-                              <p className="text-sm text-red-600 break-words">
-                                {product.error}
-                              </p>
-                            </div>
-                          )}
-
-                          {/* Platform tags */}
-                          {product.platforms && (
-                            <div className="flex flex-wrap gap-1">
-                              {product.platforms.map((platform) => (
-                                <Badge
-                                  key={platform}
-                                  variant="outline"
-                                  className="text-xs"
-                                >
-                                  {platform}
-                                </Badge>
-                              ))}
-                            </div>
-                          )}
-
-                          {/* Timestamp */}
-                          <div className="text-xs text-muted-foreground">
-                            <div>
-                              Updated {formatDate(product.updatedAt)}
-                            </div>
-                          </div>
-                        </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <h3 className="text-lg font-semibold truncate text-neutral-100">
+                          {product.name || "Untitled product"}
+                        </h3>
+                        <Badge tone={chipTone}>{statusText}</Badge>
                       </div>
-
-                      {/* Desktop Layout */}
-                      <div className="hidden sm:flex items-start gap-4">
-                        {/* Checkbox and Thumbnail */}
-                        <div className="flex items-center gap-3">
-                          <Checkbox
-                            checked={selectedProducts.has(product.id)}
-                            onCheckedChange={(checked) => handleProductSelect(product.id, checked as boolean)}
-                            onClick={stopPropagation}
-                          />
-                          <ProductImage 
-                            src={product.thumbnailUrl} 
-                            productName={product.name}
-                            size="md"
-                          />
-                        </div>
-
-                        {/* Product Info */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-2 flex-wrap">
-                            <h3 className="font-semibold text-lg">
-                              {product.name}
-                            </h3>
-                            <Badge
-                              variant={config.variant}
-                              className="flex items-center gap-1"
-                            >
-                              <StatusIcon className="h-3 w-3" />
-                              {config.label}
-                            </Badge>
-                            <span className="text-sm text-muted-foreground">
-                              Stage {product.currentPhase}/5
-                            </span>
-                          </div>
-
-                          {/* Status specific content */}
-                          {product.status === "completed" && (
-                            <div className="space-y-2">
-                              <div className="flex items-center gap-2 text-sm flex-wrap">
-                                <CheckCircle className="h-4 w-4 text-green-600" />
-                                <span>All stages complete</span>
-                                <span className="font-semibold text-green-600">
-                                  $ {product.price}
-                                </span>
-                                {product.analysisData?.confidence && (
-                                  <span className="text-muted-foreground">
-                                    {product.analysisData.confidence}% confidence
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          )}
-
-                          {product.status === "processing" && (
-                            <div className="space-y-2">
-                              <div className="text-sm text-muted-foreground">
-                                {
-                                  phaseLabels[
-                                    product.currentPhase as keyof typeof phaseLabels
-                                  ]
-                                }{" "}
-                                ({product.currentPhase}/4 completed)
-                              </div>
-                              <Progress
-                                value={product.progress}
-                                className="h-2"
-                              />
-                            </div>
-                          )}
-
-                          {product.status === "error" && product.error && (
-                            <div className="space-y-2">
-                              <div className="text-sm font-medium text-red-600">
-                                Stage {product.currentPhase} Error:
-                              </div>
-                              <p className="text-sm text-red-600">
-                                {product.error}
-                              </p>
-                            </div>
-                          )}
-
-                          {/* Platform tags */}
-                          {product.platforms && (
-                            <div className="flex gap-2 mt-3 flex-wrap">
-                              {product.platforms.map((platform) => (
-                                <Badge
-                                  key={platform}
-                                  variant="outline"
-                                  className="text-xs"
-                                >
-                                  {platform}
-                                </Badge>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Actions and Timestamp */}
-                        <div className="flex flex-col items-end gap-2 flex-shrink-0">
-                          {product.status === "processing" && (
-                            <div className="text-right text-sm font-medium">
-                              {product.progress}%
-                            </div>
-                          )}
-                          <div className="text-xs text-muted-foreground text-right">
-                            <div>
-                              Updated {formatDate(product.updatedAt)}
-                            </div>
-                          </div>
-                                                      <div className="flex gap-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={stopPropagation}
-                              >
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </div>
-                        </div>
+                      
+                      <div className="text-sm text-neutral-400">
+                        {product.brand && product.model ? (
+                          <span>{product.brand} {product.model}</span>
+                        ) : (
+                          <span>{product.brand || product.model || "Processing..."}</span>
+                        )}
+                        {product.category && (
+                          <span className="ml-2 text-neutral-500">• {product.category}</span>
+                        )}
                       </div>
-                    </CardContent>
-                  </Card>
-                );
-              }))}
-            </div>
-
-            {/* Loading State */}
-            {isLoading && (
-              <div className="text-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                <p className="text-muted-foreground">Loading products...</p>
-              </div>
-            )}
-
-            {/* Error State */}
-            {error && !isLoading && (
-              <div className="text-center py-8">
-                <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-                <h3 className="text-lg font-medium mb-2 text-red-600">Error loading data</h3>
-                <p className="text-muted-foreground">{error}</p>
-                <Button 
-                  onClick={() => window.location.reload()} 
-                  variant="outline" 
-                  className="mt-4"
-                >
-                  Try Again
-                </Button>
-              </div>
-            )}
-
-
-
-            {/* Pagination */}
-            {!isLoading && !error && paginatedProducts.length > 0 && pagination.totalPages > 1 && (
-              <div className="flex flex-col sm:flex-row items-center justify-between pt-6 border-t gap-4">
-                <div className="text-sm text-muted-foreground order-2 sm:order-1">
-                  Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)}{" "}
-                  of {pagination.total} products
-                </div>
-
-                <div className="flex items-center gap-2 order-1 sm:order-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handlePageChange(filters.page - 1)}
-                    disabled={filters.page === 1}
-                    className="hidden sm:flex"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    Previous
-                  </Button>
-
-                  {/* Mobile Previous */}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handlePageChange(filters.page - 1)}
-                    disabled={filters.page === 1}
-                    className="sm:hidden"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-
-                  <div className="flex items-center gap-1 max-w-[200px] overflow-x-auto">
-                    {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map(
-                      (page) => (
-                        <Button
-                          key={page}
-                          variant={
-                            page === filters.page ? "default" : "outline"
-                          }
-                          size="sm"
-                          onClick={() => handlePageChange(page)}
-                          className="w-8 h-8 p-0 flex-shrink-0"
-                        >
-                          {page}
-                        </Button>
-                      )
-                    )}
-                  </div>
-
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handlePageChange(filters.page + 1)}
-                    disabled={filters.page === pagination.totalPages}
-                    className="hidden sm:flex"
-                  >
-                    Next
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-
-                  {/* Mobile Next */}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handlePageChange(filters.page + 1)}
-                    disabled={filters.page === pagination.totalPages}
-                    className="sm:hidden"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Publishing Modal */}
-        <Dialog open={publishModalOpen} onOpenChange={setPublishModalOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Send className="h-5 w-5" />
-                Publish Products
-              </DialogTitle>
-              <DialogDescription>
-                Select the platforms where you want to publish {selectedProducts.size} selected product{selectedProducts.size !== 1 ? 's' : ''}.
-              </DialogDescription>
-            </DialogHeader>
-            
-            <div className="space-y-4">
-              {/* Platform Selection */}
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="wordpress"
-                    checked={publishingPlatforms.wordpress}
-                    onCheckedChange={(checked) => handlePlatformChange('wordpress', checked as boolean)}
-                  />
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-blue-600" />
-                    <label htmlFor="wordpress" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                      WordPress
-                    </label>
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="ebay"
-                    checked={publishingPlatforms.ebay}
-                    onCheckedChange={(checked) => handlePlatformChange('ebay', checked as boolean)}
-                  />
-                  <div className="flex items-center gap-2">
-                    <ShoppingBag className="h-4 w-4 text-yellow-600" />
-                    <label htmlFor="ebay" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                      eBay
-                    </label>
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="amazon"
-                    checked={publishingPlatforms.amazon}
-                    onCheckedChange={(checked) => handlePlatformChange('amazon', checked as boolean)}
-                  />
-                  <div className="flex items-center gap-2">
-                    <Package className="h-4 w-4 text-orange-600" />
-                    <label htmlFor="amazon" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                      Amazon
-                    </label>
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="facebook"
-                    checked={publishingPlatforms.facebook}
-                    onCheckedChange={(checked) => handlePlatformChange('facebook', checked as boolean)}
-                  />
-                  <div className="flex items-center gap-2">
-                    <Facebook className="h-4 w-4 text-blue-500" />
-                    <label htmlFor="facebook" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                      Facebook Marketplace
-                    </label>
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="other"
-                    checked={publishingPlatforms.other}
-                    onCheckedChange={(checked) => handlePlatformChange('other', checked as boolean)}
-                  />
-                  <div className="flex items-center gap-2">
-                    <Globe className="h-4 w-4 text-gray-600" />
-                    <label htmlFor="other" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                      Other Platforms
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex justify-end gap-3">
-                <Button 
-                  variant="outline" 
-                  onClick={() => setPublishModalOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  onClick={handlePublish}
-                  className="bg-green-600 hover:bg-green-700 text-white"
-                  disabled={!Object.values(publishingPlatforms).some(v => v)}
-                >
-                  <Send className="h-4 w-4 mr-2" />
-                  Publish Now
-                </Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
-
-        {/* Delete Confirmation Modal */}
-        <Dialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Trash2 className="h-5 w-5 text-red-500" />
-                Delete Products
-              </DialogTitle>
-              <DialogDescription>
-                {selectedProducts.size > 0 ? (
-                  `Are you sure you want to delete ${selectedProducts.size} selected product${selectedProducts.size !== 1 ? 's' : ''}? This action cannot be undone.`
-                ) : (
-                  "No products are currently selected for deletion."
-                )}
-              </DialogDescription>
-            </DialogHeader>
-            
-            <div className="space-y-4">
-              {/* Warning Message */}
-              <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-lg p-4">
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 text-red-500" />
-                  <span className="text-sm font-medium text-red-800 dark:text-red-200">
-                    Permanent Deletion
-                  </span>
-                </div>
-                <p className="text-sm text-red-700 dark:text-red-300 mt-1">
-                  This will permanently remove all product data, images, and analysis results. 
-                  The products cannot be recovered after deletion.
-                </p>
-              </div>
-
-              {/* Selected Products Summary */}
-              {selectedProducts.size > 0 ? (
-                <div className="bg-muted rounded-lg p-3">
-                  <p className="text-sm font-medium">Products to be deleted:</p>
-                  <div className="mt-2 space-y-1 max-h-32 overflow-y-auto">
-                    {Array.from(selectedProducts).map(productId => {
-                      const product = paginatedProducts.find(p => p.id === productId);
-                      return (
-                        <div key={productId} className="text-sm text-muted-foreground flex items-center gap-2">
-                          <Package className="h-3 w-3 flex-shrink-0" />
-                          <span className="truncate">
-                            {product?.name || 'Unknown Product'}
-                          </span>
+                      
+                      {product.ai_confidence && (
+                        <div className="text-xs text-neutral-500 mt-1">
+                          AI Confidence: {Math.round(product.ai_confidence * 100)}%
                         </div>
-                      );
-                    })}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    {selectedProducts.size} product{selectedProducts.size !== 1 ? 's' : ''} total
-                  </p>
-                </div>
-              ) : (
-                <div className="bg-muted rounded-lg p-3">
-                  <p className="text-sm text-center text-muted-foreground">
-                    No products selected. Please select products from the dashboard first.
-                  </p>
-                </div>
-              )}
+                      )}
+                    </div>
 
-              {/* Action Buttons */}
-              <div className="flex justify-end gap-3">
-                <Button 
-                  variant="outline" 
-                  onClick={() => setDeleteModalOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  onClick={handleDelete}
-                  variant="destructive"
-                  className="flex items-center gap-2"
-                  disabled={selectedProducts.size === 0}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Delete Permanently
-                </Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
+                    <div className="flex items-center gap-3">
+                      {product.thumbnailUrl && (
+                        <img 
+                          src={product.thumbnailUrl} 
+                          alt="Product" 
+                          className="w-16 h-16 object-cover rounded-md bg-neutral-900"
+                        />
+                      )}
+                      
+                      {isCompleted && (
+                        <div className="text-neutral-400">
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={expanded[product.id] ? "M19 9l-7 7-7-7" : "M9 5l7 7-7 7"} />
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {isProcessing && (
+                    <div className="px-6 pb-4">
+                      <div className="w-full bg-neutral-800 rounded-full h-2">
+                        <div className="bg-blue-600 h-2 rounded-full animate-pulse" style={{ width: `${25 + (product.current_phase || 0) * 20}%` }} />
+                      </div>
+                      <div className="text-xs text-neutral-400 mt-1">
+                        Phase {product.current_phase || 1} of 4 • {statusText}
+                      </div>
+                    </div>
+                  )}
+
+                  {expanded[product.id] && isCompleted && (
+                    <ExpandedResults product={product} onUpdate={refreshProduct} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </MainLayout>
   );
