@@ -1,0 +1,83 @@
+# FlipForge
+
+## Overview
+
+FlipForge is an AI-powered e-commerce listing automation platform that transforms product photos into optimized marketplace listings. The application uses computer vision to identify products, enriches data through market research, and generates SEO-optimized content for multi-platform publishing.
+
+The platform operates through a 4-phase pipeline: Product Recognition & Data Capture, Automated Data Enrichment, Intelligent Pricing & Content Generation, and SEO & Publishing. Built with Next.js, it integrates with WooCommerce for e-commerce functionality and uses AI services (Claude/Gemini) for product analysis and content generation.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: Next.js 15 with TypeScript and React 19
+- **UI Library**: Tailwind CSS with custom design system using shadcn/ui components
+- **State Management**: React hooks with custom state management for upload processes
+- **Real-time Updates**: Streaming API responses for live progress tracking
+- **Responsive Design**: Mobile-first approach with adaptive layouts
+
+### Backend Architecture
+- **API Routes**: Next.js API routes for server-side processing
+- **Database**: Supabase (PostgreSQL) with comprehensive product pipeline tables
+- **Authentication**: Supabase Auth with middleware-based session management
+- **File Storage**: Supabase Storage for product images
+- **Background Processing**: Queue-based system for multi-phase product analysis
+
+### AI Integration
+- **Primary AI**: Anthropic Claude for comprehensive product analysis
+- **Secondary AI**: Google Gemini for additional processing capabilities
+- **Computer Vision**: Multi-image analysis for product identification and condition assessment
+- **Content Generation**: Automated SEO titles, descriptions, and keyword optimization
+- **Pricing Intelligence**: Market research and competitive pricing analysis
+
+### Database Schema
+- **Products Table**: Core product information with pipeline status tracking
+- **Pipeline Phases**: Individual phase status and progress monitoring
+- **Product Analysis Data**: AI-generated product insights and specifications
+- **Market Research Data**: MSRP, competitive pricing, and marketplace data
+- **SEO Analysis Data**: Optimized content and keyword strategies
+- **Product Listing Data**: Final listing configurations for publishing
+
+### Data Processing Pipeline
+- **Phase 1**: AI product recognition, brand/model identification, condition assessment
+- **Phase 2**: MSRP research, specification gathering, competitive analysis
+- **Phase 3**: Dynamic pricing algorithms, content generation, SEO optimization
+- **Phase 4**: Multi-platform publishing preparation with WooCommerce integration
+
+## External Dependencies
+
+### AI Services
+- **Anthropic Claude API**: Primary AI for product analysis and content generation
+- **Google Gemini AI**: Secondary AI processing capabilities
+- **Image Processing**: Multi-image analysis for product identification
+
+### Database and Storage
+- **Supabase**: PostgreSQL database with real-time subscriptions
+- **Supabase Storage**: Image storage and management
+- **Supabase Auth**: User authentication and session management
+
+### E-commerce Integration
+- **WooCommerce API**: Product catalog integration and category management
+- **WordPress Integration**: Content management and SEO optimization
+
+### Development Tools
+- **Tailwind CSS**: Utility-first CSS framework
+- **shadcn/ui**: Component library for consistent UI design
+- **React Dropzone**: File upload handling
+- **Date-fns**: Date manipulation utilities
+- **Sonner**: Toast notifications
+
+### Marketplace APIs (Planned)
+- **Amazon Product API**: MSRP and pricing data
+- **eBay API**: Marketplace pricing and sold listings
+- **SerpAPI**: Search engine results for competitive analysis
+- **RapidAPI**: Additional marketplace data sources
+
+### Deployment and Performance
+- **Vercel**: Primary deployment platform
+- **Next.js Image Optimization**: Automatic image optimization
+- **Real-time WebSockets**: Live progress updates during processing
+- **Background Job Processing**: Queue-based asynchronous task handling
