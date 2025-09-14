@@ -654,9 +654,28 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
       note: 'Using market_research_data table with correct column names'
     });
 
-    const { error: marketDataError } = await supabaseAdmin
+    // First check if record exists, then insert or update accordingly
+    const { data: existingData } = await supabaseAdmin
       .from('market_research_data')
-      .upsert(marketData, { onConflict: 'product_id' })
+      .select('id')
+      .eq('product_id', product.id)
+      .single()
+
+    let marketDataError;
+    if (existingData) {
+      // Update existing record
+      const { error } = await supabaseAdmin
+        .from('market_research_data')
+        .update(marketData)
+        .eq('product_id', product.id)
+      marketDataError = error;
+    } else {
+      // Insert new record
+      const { error } = await supabaseAdmin
+        .from('market_research_data')
+        .insert(marketData)
+      marketDataError = error;
+    }
     
     if (marketDataError) {
       console.error('❌ [UPLOAD] Failed to save market data:', marketDataError);
