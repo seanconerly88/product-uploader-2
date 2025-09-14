@@ -176,11 +176,11 @@ export function validateMarketResearchData(data: MarketResearchValidationData): 
 
   // Validate AI confidence
   if (data.ai_confidence !== undefined && data.ai_confidence !== null) {
-    if (typeof data.ai_confidence !== 'number' || data.ai_confidence < 0 || data.ai_confidence > 1) {
-      warnings.push('AI confidence should be between 0 and 1');
+    if (typeof data.ai_confidence !== 'number' || data.ai_confidence < 0 || data.ai_confidence > 100) {
+      warnings.push('AI confidence should be between 0 and 100');
       cleanedData.ai_confidence = null;
     } else {
-      cleanedData.ai_confidence = Math.round(data.ai_confidence * 100) / 100; // Round to 2 decimal places
+      cleanedData.ai_confidence = Math.round(data.ai_confidence); // Round to whole number percentage
     }
   } else {
     cleanedData.ai_confidence = null;
