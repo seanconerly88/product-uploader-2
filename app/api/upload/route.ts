@@ -623,37 +623,39 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
       console.error('❌ [UPLOAD] Platform pricing call failed:', pricingError);
     }
 
-    // ✅ FIXED: Use ONLY columns that exist in the basic product_market_data table
+    // ✅ FIXED: Use correct table name and columns that exist in market_research_data
     const marketData = {
       product_id: product.id,
       
-      // Core market research fields that definitely exist
-      average_market_price: platformPricingData?.summary?.avg_price || realCompetitivePrice || basePrice,
-      price_range_min: platformPricingData?.summary?.price_range?.min || Math.floor(basePrice * 0.7),
-      price_range_max: platformPricingData?.summary?.price_range?.max || Math.floor(basePrice * 1.4),
-      market_demand: 'medium',
-      competitor_count: platformPricingData?.summary?.total_platforms || Math.floor(Math.random() * 15) + 5,
-      trending_score: Math.floor(Math.random() * 40) + 60,
-      seasonal_factor: 1.0,
-      best_selling_platforms: ['ebay', 'amazon', 'facebook'],
-      recommended_categories: [enrichedCategory || 'Electronics', 'Tech'],
-      data_sources: ['ai_enrichment', 'platform_pricing_api', 'market_api'],
-      research_date: new Date().toISOString()
+      // Map to actual columns that exist in market_research_data table
+      amazon_price: realAmazonPrice || platformPricingData?.amazon?.price || null,
+      amazon_url: enrichData?.sources?.[0] || platformPricingData?.amazon?.url || null,
+      ebay_price: realEbayPrice || platformPricingData?.ebay?.price || null,
+      ebay_url: platformPricingData?.ebay?.url || null,
+      msrp: realMSRP || basePrice,
+      competitive_price: realCompetitivePrice || (realMSRP ? realMSRP * 0.75 : basePrice * 0.75),
+      brand: enrichedBrand || 'Unknown',
+      category: enrichedCategory || 'Electronics',
+      year: enrichData?.yearReleased || new Date().getFullYear().toString(),
+      weight: enrichData?.dimensions?.weight || 'Not specified',
+      dimensions: enrichData?.dimensions ? 
+        `${enrichData.dimensions.length || 'N/A'} x ${enrichData.dimensions.width || 'N/A'} x ${enrichData.dimensions.height || 'N/A'}` 
+        : 'Not specified'
     }
     
-    console.log('💾 [UPLOAD] Saving market data with core fields only:', {
-      average_market_price: marketData.average_market_price,
-      price_range_min: marketData.price_range_min,
-      price_range_max: marketData.price_range_max,
-      market_demand: marketData.market_demand,
-      competitor_count: marketData.competitor_count,
-      data_sources: marketData.data_sources,
-      total_platforms_found: platformPricingData?.summary?.total_platforms || 0,
-      note: 'Using only basic table columns to avoid database errors'
+    console.log('💾 [UPLOAD] Saving market research data to correct table:', {
+      amazon_price: marketData.amazon_price,
+      ebay_price: marketData.ebay_price,
+      msrp: marketData.msrp,
+      competitive_price: marketData.competitive_price,
+      brand: marketData.brand,
+      category: marketData.category,
+      year: marketData.year,
+      note: 'Using market_research_data table with correct column names'
     });
 
     const { error: marketDataError } = await supabaseAdmin
-      .from('product_market_data')
+      .from('market_research_data')
       .upsert(marketData, { onConflict: 'product_id' })
     
     if (marketDataError) {
