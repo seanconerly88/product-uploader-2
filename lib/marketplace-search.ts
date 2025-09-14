@@ -226,16 +226,147 @@ export class MarketplaceSearchService {
     return null;
   }
 
-  private async searchAmazonViaSerpAPI(_query: string, _condition: string): Promise<SearchResult | null> {
-    // Use SerpAPI to search Amazon directly
+  private async searchAmazonViaSerpAPI(query: string, condition: string): Promise<SearchResult | null> {
+    try {
+      console.log(`🔍 [AMAZON-SERPAPI] Searching for: "${query}" (${condition})`);
+      
+      if (!this.config.serpApiKey) {
+        console.warn('❌ [AMAZON-SERPAPI] SerpAPI key not configured');
+        return null;
+      }
 
-    return null;
+      const serpUrl = new URL('https://serpapi.com/search');
+      serpUrl.searchParams.append('api_key', this.config.serpApiKey);
+      serpUrl.searchParams.append('engine', 'amazon');
+      serpUrl.searchParams.append('q', query);
+      serpUrl.searchParams.append('amazon_domain', 'amazon.com');
+      
+      // Add condition filter if not 'new'
+      if (condition !== 'new') {
+        serpUrl.searchParams.append('q', `${query} ${condition}`);
+      }
+
+      console.log(`📡 [AMAZON-SERPAPI] Calling: ${serpUrl.toString()}`);
+      
+      const response = await fetch(serpUrl.toString());
+      
+      if (!response.ok) {
+        console.error(`❌ [AMAZON-SERPAPI] API call failed: ${response.status} ${response.statusText}`);
+        return null;
+      }
+
+      const data = await response.json();
+      console.log(`✅ [AMAZON-SERPAPI] Response received`);
+
+      // Check for Amazon search results
+      if (!data.search_results || data.search_results.length === 0) {
+        console.warn(`⚠️ [AMAZON-SERPAPI] No search results found for query: "${query}"`);
+        return null;
+      }
+
+      // Take the first result with a valid price
+      const product = data.search_results.find((item: any) => item.price && item.price.raw);
+      
+      if (!product) {
+        console.warn(`⚠️ [AMAZON-SERPAPI] No products with valid prices found`);
+        return null;
+      }
+
+      const result: SearchResult = {
+        platform: 'Amazon',
+        title: product.title || 'Unknown Product',
+        price: product.price.raw || 0,
+        url: `https://amazon.com${product.link}` || '',
+        verified: true, // From SerpAPI Amazon search
+        confidence: 0.90, // High confidence for SerpAPI results
+        seller_rating: parseFloat(product.rating || '4.0'),
+        availability: product.is_prime ? 'in_stock' : 'limited',
+        last_updated: new Date().toISOString()
+      };
+
+      console.log(`🎯 [AMAZON-SERPAPI] Found product: ${result.title} - $${result.price}`);
+      return result;
+
+    } catch (error) {
+      console.error('❌ [AMAZON-SERPAPI] Search failed:', error);
+      return null;
+    }
   }
 
-  private async searchAmazonViaRapidAPI(_query: string, _condition: string): Promise<SearchResult | null> {
-    // Use RapidAPI marketplace endpoints for Amazon
+  private async searchAmazonViaRapidAPI(query: string, condition: string): Promise<SearchResult | null> {
+    try {
+      console.log(`🔍 [AMAZON-RAPIDAPI] Searching for: "${query}" (${condition})`);
+      
+      if (!this.config.rapidApiKey) {
+        console.warn('❌ [AMAZON-RAPIDAPI] RapidAPI key not configured');
+        return null;
+      }
 
-    return null;
+      const url = 'https://real-time-amazon-data.p.rapidapi.com/search-products';
+      const headers = {
+        'X-RapidAPI-Key': this.config.rapidApiKey,
+        'X-RapidAPI-Host': 'real-time-amazon-data.p.rapidapi.com'
+      };
+
+      // Create search query with condition filter
+      const searchQuery = condition === 'new' ? query : `${query} ${condition}`;
+      
+      const params = new URLSearchParams({
+        query: searchQuery,
+        country: 'US' // Default to US marketplace
+      });
+
+      console.log(`📡 [AMAZON-RAPIDAPI] Calling: ${url}?${params.toString()}`);
+      
+      const response = await fetch(`${url}?${params.toString()}`, {
+        method: 'GET',
+        headers
+      });
+
+      if (!response.ok) {
+        console.error(`❌ [AMAZON-RAPIDAPI] API call failed: ${response.status} ${response.statusText}`);
+        return null;
+      }
+
+      const data = await response.json();
+      console.log(`✅ [AMAZON-RAPIDAPI] Response received:`, data);
+
+      // Check if we have search results
+      if (!data.data || !data.data.products || data.data.products.length === 0) {
+        console.warn(`⚠️ [AMAZON-RAPIDAPI] No products found for query: "${query}"`);
+        return null;
+      }
+
+      // Take the first (best match) product
+      const product = data.data.products[0];
+      
+      // Parse price from various possible formats
+      const price = this.parseAmazonPrice(product.product_price || product.price);
+      
+      if (!price || price === 0) {
+        console.warn(`⚠️ [AMAZON-RAPIDAPI] No valid price found for product: ${product.product_title}`);
+        return null;
+      }
+
+      const result: SearchResult = {
+        platform: 'Amazon',
+        title: product.product_title || product.title || 'Unknown Product',
+        price: price,
+        url: product.product_url || product.url || '',
+        verified: true, // From official Amazon data
+        confidence: 0.95, // High confidence for API results
+        seller_rating: parseFloat(product.product_star_rating || product.rating || '4.0'),
+        availability: product.is_prime ? 'in_stock' : 'limited',
+        last_updated: new Date().toISOString()
+      };
+
+      console.log(`🎯 [AMAZON-RAPIDAPI] Found product: ${result.title} - $${result.price}`);
+      return result;
+
+    } catch (error) {
+      console.error('❌ [AMAZON-RAPIDAPI] Search failed:', error);
+      return null;
+    }
   }
 
   // Helper methods
@@ -255,6 +386,34 @@ export class MarketplaceSearchService {
     // Extract numeric price from various formats: "$123.45", "123.45", "$123"
     const match = priceString.match(/[\d,]+\.?\d*/);
     return match ? parseFloat(match[0].replace(/,/g, '')) : 0;
+  }
+
+  private parseAmazonPrice(priceData: any): number {
+    // Handle various Amazon price formats from RapidAPI
+    if (typeof priceData === 'number') {
+      return priceData;
+    }
+    
+    if (typeof priceData === 'string') {
+      return this.parsePrice(priceData);
+    }
+    
+    if (typeof priceData === 'object' && priceData !== null) {
+      // Try different possible price fields
+      const priceFields = ['raw', 'value', 'current_price', 'price', 'amount'];
+      for (const field of priceFields) {
+        if (priceData[field] !== undefined) {
+          if (typeof priceData[field] === 'number') {
+            return priceData[field];
+          }
+          if (typeof priceData[field] === 'string') {
+            return this.parsePrice(priceData[field]);
+          }
+        }
+      }
+    }
+    
+    return 0;
   }
 
   /**
