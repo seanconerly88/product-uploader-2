@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: false,
   },
+  // Replit environment configuration
+  allowedDevOrigins: [
+    "https://*.replit.dev",
+    "http://0.0.0.0:5000",
+    "http://localhost:5000"
+  ],
   images: {
     remotePatterns: [
       {
