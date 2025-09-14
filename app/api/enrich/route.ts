@@ -8,7 +8,7 @@ import { VALIDATION_RULES } from "@/lib/constants";
 
 export async function POST(request: Request) {
   try {
-    const { productModel } = await request.json();
+    const { productModel, imageUrls = [] } = await request.json();
 
     // Validate required fields
     const validationError = validateRequiredFields(
@@ -20,6 +20,7 @@ export async function POST(request: Request) {
     }
 
     console.log(`🔍 [ENRICH] Starting enrichment for: ${productModel}`);
+    console.log(`📸 [ENRICH] Using ${imageUrls.length} product images for enhanced analysis`);
 
     const {
       stream,
@@ -37,23 +38,25 @@ export async function POST(request: Request) {
         await sendProgress(10);
         await sendStatus("Starting MSRP research...");
 
-        // Step 1: Get MSRP and market research
-        const msrpData = await geminiService.getMSRPData(productModel);
+        // Step 1: Get MSRP and market research (enhanced with images)
+        const msrpData = await geminiService.getMSRPData(productModel, imageUrls);
         await sendResult("msrp", msrpData);
         await sendProgress(40);
 
-        // Step 2: Get specifications
+        // Step 2: Get specifications (enhanced with images)
         await sendStatus("Gathering specifications...");
         const specificationsData = await geminiService.getSpecifications(
-          productModel
+          productModel,
+          imageUrls
         );
         await sendResult("specifications", specificationsData);
         await sendProgress(70);
 
-        // Step 3: Get competitive analysis
+        // Step 3: Get competitive analysis (enhanced with images)
         await sendStatus("Analyzing competitive landscape...");
         const competitiveData = await geminiService.getCompetitiveAnalysis(
-          productModel
+          productModel,
+          imageUrls
         );
         await sendResult("competitive", competitiveData);
         await sendProgress(100);

@@ -134,9 +134,9 @@ export interface ComprehensiveAnalysisService {
 
 // Gemini Service for web search capabilities
 export interface SearchService {
-  getMSRPData(productModel: string): Promise<MSRPData>;
-  getSpecifications(productModel: string): Promise<ProductSpecifications>;
-  getCompetitiveAnalysis(productModel: string): Promise<CompetitiveData>;
+  getMSRPData(productModel: string, imageUrls?: string[]): Promise<MSRPData>;
+  getSpecifications(productModel: string, imageUrls?: string[]): Promise<ProductSpecifications>;
+  getCompetitiveAnalysis(productModel: string, imageUrls?: string[]): Promise<CompetitiveData>;
 }
 
 // Claude Service Implementation
@@ -810,12 +810,18 @@ Before submitting your response, double-check:
 
 // Gemini Service Implementation
 export class GeminiService implements SearchService {
-  async getMSRPData(productModel: string): Promise<MSRPData> {
+  async getMSRPData(productModel: string, imageUrls: string[] = []): Promise<MSRPData> {
     return retryWithBackoff(async () => {
       try {
         const prompt = `Find the current selling price for the used product: "${productModel}".
 
-This is for a used product reseller business. Search the web for current market pricing and provide:
+${imageUrls.length > 0 ? `🖼️ PRODUCT IMAGES PROVIDED: Use the provided product images to:
+- Verify the exact product model and variant
+- Identify specific features that might affect pricing (color, size, edition)
+- Read any visible model numbers, SKUs, or specifications from labels/packaging
+- Assess the visual condition to provide more accurate pricing context
+
+` : ''}This is for a used product reseller business. Search the web for current market pricing and provide:
 1. Current selling price (what this product is actually selling for NEW in retail stores like Amazon, Best Buy, Target, etc.)
 2. Original MSRP when first released (if available)
 3. Price trend over the last 6 months (increasing/decreasing/stable)
@@ -832,9 +838,33 @@ Return ONLY a JSON object with this exact format:
   "sources": ["Amazon", "Best Buy", "Target"]
 }`;
 
+        // Prepare content parts (text + images if available)
+        const contentParts: any[] = [{ text: prompt }];
+        
+        // Add images if provided
+        if (imageUrls.length > 0) {
+          for (const imageUrl of imageUrls) {
+            try {
+              const response = await fetch(imageUrl);
+              const imageBuffer = await response.arrayBuffer();
+              const base64Data = Buffer.from(imageBuffer).toString('base64');
+              const mimeType = response.headers.get('content-type') || 'image/jpeg';
+              
+              contentParts.push({
+                inlineData: {
+                  data: base64Data,
+                  mimeType: mimeType
+                }
+              });
+            } catch (imageError) {
+              console.log(`⚠️ [GEMINI] Could not load image ${imageUrl}, continuing without it`);
+            }
+          }
+        }
+
         const result = await gemini.models.generateContent({
           model: geminiModel,
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          contents: [{ role: "user", parts: contentParts }],
         });
 
         const responseText = result.text || "";
@@ -848,11 +878,21 @@ Return ONLY a JSON object with this exact format:
   }
 
   async getSpecifications(
-    productModel: string
+    productModel: string,
+    imageUrls: string[] = []
   ): Promise<ProductSpecifications> {
     return retryWithBackoff(async () => {
       try {
         const prompt = `You are a product research specialist. Find REAL specifications for: "${productModel}"
+
+${imageUrls.length > 0 ? `🖼️ PRODUCT IMAGES PROVIDED: Use the provided product images to:
+- Read exact model numbers, SKUs, and specifications from labels/packaging
+- Identify specific features visible in the images (ports, buttons, design elements)
+- Determine the exact variant/edition based on visual characteristics
+- Read any technical specifications printed on the product or packaging
+- Verify dimensions and physical characteristics from the images
+
+` : ''}
 
 ⚠️ CRITICAL: If the product name is generic (like "Electronic device", "Unknown Model", "Product"), you MUST return an empty keyFeatures array: []
 
@@ -972,9 +1012,33 @@ Return ONLY a JSON object with this exact format:
   "description": "Premium smartphone with titanium design and A17 Pro chip"
 }`;
 
+        // Prepare content parts (text + images if available)
+        const contentParts: any[] = [{ text: prompt }];
+        
+        // Add images if provided
+        if (imageUrls.length > 0) {
+          for (const imageUrl of imageUrls) {
+            try {
+              const response = await fetch(imageUrl);
+              const imageBuffer = await response.arrayBuffer();
+              const base64Data = Buffer.from(imageBuffer).toString('base64');
+              const mimeType = response.headers.get('content-type') || 'image/jpeg';
+              
+              contentParts.push({
+                inlineData: {
+                  data: base64Data,
+                  mimeType: mimeType
+                }
+              });
+            } catch (imageError) {
+              console.log(`⚠️ [GEMINI] Could not load image ${imageUrl}, continuing without it`);
+            }
+          }
+        }
+
         const result = await gemini.models.generateContent({
           model: geminiModel,
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          contents: [{ role: "user", parts: contentParts }],
         });
 
         const responseText = result.text || "";
@@ -988,12 +1052,18 @@ Return ONLY a JSON object with this exact format:
     });
   }
 
-  async getCompetitiveAnalysis(productModel: string): Promise<CompetitiveData> {
+  async getCompetitiveAnalysis(productModel: string, imageUrls: string[] = []): Promise<CompetitiveData> {
     return retryWithBackoff(async () => {
       try {
         const prompt = `Find competitive analysis and marketplace pricing for the product: "${productModel}".
 
-Search for current listings on major marketplaces:
+${imageUrls.length > 0 ? `🖼️ PRODUCT IMAGES PROVIDED: Use the provided product images to:
+- Verify the exact product model and variant for accurate marketplace matching
+- Assess visual condition to inform competitive pricing context
+- Identify specific features that may differentiate this item from similar listings
+- Read any model numbers or specifications visible on the product
+
+` : ''}Search for current listings on major marketplaces:
 1. eBay (sold listings and active listings)
 2. Facebook Marketplace
 3. Mercari
@@ -1031,9 +1101,33 @@ Return ONLY a JSON object with this exact format:
   "insights": "High demand on eBay with good profit margins"
 }`;
 
+        // Prepare content parts (text + images if available)
+        const contentParts: any[] = [{ text: prompt }];
+        
+        // Add images if provided
+        if (imageUrls.length > 0) {
+          for (const imageUrl of imageUrls) {
+            try {
+              const response = await fetch(imageUrl);
+              const imageBuffer = await response.arrayBuffer();
+              const base64Data = Buffer.from(imageBuffer).toString('base64');
+              const mimeType = response.headers.get('content-type') || 'image/jpeg';
+              
+              contentParts.push({
+                inlineData: {
+                  data: base64Data,
+                  mimeType: mimeType
+                }
+              });
+            } catch (imageError) {
+              console.log(`⚠️ [GEMINI] Could not load image ${imageUrl}, continuing without it`);
+            }
+          }
+        }
+
         const result = await gemini.models.generateContent({
           model: geminiModel,
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          contents: [{ role: "user", parts: contentParts }],
         });
 
         const responseText = result.text || "";

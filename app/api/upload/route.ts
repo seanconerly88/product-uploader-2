@@ -298,9 +298,8 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          imageUrl: imageUrls[0],
-          productName,
-          productModel: model || '' // Always send productModel
+          productModel: model || productName || 'Unknown',
+          imageUrls: imageUrls // Pass all product images for enhanced analysis
         })
       });
 
