@@ -78,6 +78,7 @@ export async function POST(request: NextRequest) {
     let extractedBrand = brand || null
     const extractedCategory = category || null
     let aiConfidence = 0
+    let analysisResult: any = null
     
     if (manualModel) {
       console.log('📝 [UPLOAD] Using manual model number:', manualModel)
@@ -94,19 +95,38 @@ export async function POST(request: NextRequest) {
       }
 
       // Analyze images with Claude Comprehensive Analysis
-      const analysisResult = await claudeService.analyzePackagingImages(imageBuffers)
+      analysisResult = await claudeService.analyzePackagingImages(imageBuffers)
       console.log('📝 [UPLOAD] Claude comprehensive analysis result:', analysisResult)
 
-      aiConfidence = analysisResult.basic_information?.confidence || 0
+      // Extract confidence from comprehensive analysis
+      // If Claude returned detailed product info, confidence is high
+      if (analysisResult.basic_information?.brand && 
+          analysisResult.basic_information?.model_number && 
+          analysisResult.basic_information?.product_name) {
+        
+        // Check data confidence level from metadata
+        const dataConfidenceLevel = analysisResult.analysis_metadata?.data_confidence_level
+        if (dataConfidenceLevel === 'high') {
+          aiConfidence = 95
+        } else if (dataConfidenceLevel === 'medium') {
+          aiConfidence = 85
+        } else if (dataConfidenceLevel === 'low') {
+          aiConfidence = 75
+        } else {
+          aiConfidence = 90 // Default high confidence if Claude returned detailed data
+        }
+      } else {
+        aiConfidence = 0
+      }
 
       // If we have good AI results and high confidence, use them
-      if (aiConfidence >= 90 && analysisResult.basic_information?.model && analysisResult.basic_information.model !== 'Unknown Model') {
-        extractedModel = analysisResult.basic_information.model
+      if (aiConfidence >= 90 && analysisResult.basic_information?.model_number && analysisResult.basic_information.model_number !== 'Unknown Model') {
+        extractedModel = analysisResult.basic_information.model_number
         // Try to extract brand from model if not manually provided
         if (!extractedBrand) {
           extractedBrand = analysisResult.basic_information.brand || null
           if (!extractedBrand) {
-            const modelWords = analysisResult.basic_information.model.split(' ')
+            const modelWords = analysisResult.basic_information.model_number.split(' ')
             if (modelWords.length > 0) {
               extractedBrand = modelWords[0] // First word is often the brand
             }
@@ -114,7 +134,7 @@ export async function POST(request: NextRequest) {
         }
         // Set a default product name if not provided
         if (!extractedProductName) {
-          extractedProductName = analysisResult.basic_information.product_name || analysisResult.basic_information.model
+          extractedProductName = analysisResult.basic_information.product_name || analysisResult.basic_information.model_number
         }
         
         console.log(`✅ [UPLOAD] Very high AI confidence (${aiConfidence}% ≥ 90%), using extracted data:`, {
@@ -134,9 +154,9 @@ export async function POST(request: NextRequest) {
             aiConfidence: aiConfidence,
             message: 'Could not automatically identify the product from the images. Please provide the product name, model, and brand manually.',
             extractedData: {
-              model: analysisResult.basic_information?.model || '',
-              condition: analysisResult.basic_information?.item_condition || '',
-              defects: analysisResult.basic_information?.defects || []
+              model: analysisResult.basic_information?.model_number || '',
+              condition: '',
+              defects: []
             }
           }, { status: 200 })
         }
