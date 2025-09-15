@@ -711,6 +711,75 @@ export default function Dashboard() {
                         </div>
                       )}
 
+                      {/* PLATFORM COMPARISON - Show marketplace pricing comparison */}
+                      {isCompleted && (() => {
+                        const allPrices = [
+                          { platform: 'MSRP', price: product.msrp, color: 'text-green-300' },
+                          { platform: 'Amazon', price: product.amazon_price, color: 'text-orange-300' },
+                          { platform: 'eBay', price: product.ebay_price, color: 'text-blue-300' },
+                          { platform: 'Competitive', price: product.competitive_price, color: 'text-purple-300' }
+                        ];
+
+                        // Filter to valid numeric prices (including 0)
+                        const validPrices = allPrices.filter(item => {
+                          const num = Number(item.price);
+                          return Number.isFinite(num) && item.price != null;
+                        });
+
+                        // Require at least 2 prices for meaningful comparison
+                        return validPrices.length >= 2;
+                      })() && (
+                        <div className="mt-3">
+                          <div className="text-xs text-neutral-400 mb-2">Platform Comparison</div>
+                          <div className="space-y-1">
+                            {(() => {
+                              const allPrices = [
+                                { platform: 'MSRP', price: product.msrp, color: 'text-green-300' },
+                                { platform: 'Amazon', price: product.amazon_price, color: 'text-orange-300' },
+                                { platform: 'eBay', price: product.ebay_price, color: 'text-blue-300' },
+                                { platform: 'Competitive', price: product.competitive_price, color: 'text-purple-300' }
+                              ];
+
+                              // Filter to valid numeric prices (including 0)
+                              const validPrices = allPrices.filter(item => {
+                                const num = Number(item.price);
+                                return Number.isFinite(num) && item.price != null;
+                              });
+
+                              if (validPrices.length < 2) return null;
+
+                              const priceNumbers = validPrices.map(p => Number(p.price));
+                              const maxPrice = Math.max(...priceNumbers);
+                              const minPrice = Math.min(...priceNumbers);
+
+                              return validPrices.map(({ platform, price, color }) => {
+                                const priceNum = Number(price);
+                                const percentage = maxPrice > 0 ? (priceNum / maxPrice) * 100 : 0;
+                                const isLowest = priceNum === minPrice;
+                                const isHighest = priceNum === maxPrice;
+
+                                return (
+                                  <div key={platform} className="flex items-center gap-2 text-xs">
+                                    <div className="w-12 text-neutral-400">{platform}</div>
+                                    <div className="flex-1 bg-neutral-800 rounded h-3 relative overflow-hidden">
+                                      <div 
+                                        className={`h-full rounded transition-all ${isLowest ? 'bg-green-600' : isHighest ? 'bg-red-600' : 'bg-neutral-600'}`}
+                                        style={{ width: `${percentage}%` }}
+                                      />
+                                    </div>
+                                    <div className={`w-16 text-right ${color}`}>
+                                      ${priceNum.toFixed(2)}
+                                      {isLowest && <span className="ml-1 text-green-400">↓</span>}
+                                      {isHighest && <span className="ml-1 text-red-400">↑</span>}
+                                    </div>
+                                  </div>
+                                );
+                              });
+                            })()}
+                          </div>
+                        </div>
+                      )}
+
                       {/* SPECIFICATIONS & FEATURES - Show condensed technical info */}
                       {isCompleted && ((product.key_features?.length || 0) > 0 || product.technical_specs || product.dimensions) && (
                         <div className="mt-3 space-y-2">
