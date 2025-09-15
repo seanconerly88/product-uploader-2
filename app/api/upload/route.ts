@@ -205,7 +205,7 @@ export async function POST(request: NextRequest) {
         category: finalCategory,
         description: enrichmentData.product_description || analysisData.product_description || null,
         key_features: enrichmentData.keyFeatures || enrichmentData.features || [],
-        item_condition: analysisData.item_condition || 'unknown',
+        item_condition: 'good',
         msrp: enrichmentData.msrp || null,
         dimensions: {
           width_inches: analysisData.width_inches || null,
