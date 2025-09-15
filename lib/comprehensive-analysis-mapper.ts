@@ -1,7 +1,7 @@
 // lib/comprehensive-analysis-mapper.ts
 // Helper functions to map comprehensive analysis results to existing database tables
 
-import { ComprehensiveProductAnalysis } from './types';
+import { ComprehensiveProductAnalysis, SEOData } from './types';
 import { Product, MarketResearchData } from '../types/supabase';
 
 /**
@@ -207,6 +207,59 @@ export function mapComprehensiveAnalysisToDatabase(
   return {
     productData: mapAnalysisToProductFields(analysis, existingProduct),
     marketResearchData: mapAnalysisToMarketResearchFields(analysis, existingMarketData),
+  };
+}
+
+/**
+ * Maps SEO data from Claude to seo_analysis_data table fields
+ */
+export function mapSEODataToSEOAnalysisFields(
+  seoData: SEOData,
+  productId: string
+): any {
+  return {
+    product_id: productId,
+    seo_title: seoData.title,
+    url_slug: seoData.slug,
+    meta_description: seoData.metaDescription,
+    keywords: seoData.keywords, // PostgreSQL array
+    long_tail_keywords: seoData.longTailKeywords, // New field we added
+    product_description: seoData.productDescription, // New field we added
+    bullet_points: seoData.bulletPoints, // New field we added
+    tags: seoData.tags, // PostgreSQL array
+    schema_markup: seoData.schemaMarkup, // JSONB field
+    updated_at: new Date().toISOString()
+  };
+}
+
+/**
+ * Maps SEO data from Claude to products table SEO fields
+ */
+export function mapSEODataToProductFields(
+  seoData: SEOData,
+  existingProduct: Partial<Product>
+): Partial<Product> {
+  return {
+    ...existingProduct,
+    seo_title: seoData.title,
+    meta_description: seoData.metaDescription,
+    url_slug: seoData.slug,
+    keywords: seoData.keywords, // JSONB field
+    product_description: seoData.productDescription || existingProduct.product_description,
+  };
+}
+
+/**
+ * Maps comprehensive analysis description to product_analysis_data.description field
+ */
+export function mapAnalysisDescriptionToAnalysisData(
+  analysis: ComprehensiveProductAnalysis,
+  productId: string
+): any {
+  return {
+    product_id: productId,
+    description: analysis.product_description,
+    updated_at: new Date().toISOString()
   };
 }
 

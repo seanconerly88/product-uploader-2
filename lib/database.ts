@@ -9,6 +9,11 @@ import { claudeService, geminiService, calculatePricingSuggestion } from '@/lib/
 import { supabase as supabaseAdmin } from '@/lib/supabase/admin';
 import { logPipelineEvent } from '@/lib/supabase/realtime-database';
 import type { PricingRequest } from '@/lib/types';
+import { 
+  mapSEODataToSEOAnalysisFields,
+  mapSEODataToProductFields,
+  mapAnalysisDescriptionToAnalysisData
+} from './comprehensive-analysis-mapper';
 
 // =====================================================
 // PHASE 1: PRODUCT ANALYSIS (Using your existing AI services)
@@ -55,6 +60,7 @@ export async function executePhase1Analysis(productId: string): Promise<void> {
         confidence: 95, // Comprehensive analysis has high confidence
         item_condition: 'good', // Default condition
         condition_details: analysisResult.product_description || 'Product analyzed successfully',
+        description: analysisResult.product_description, // New field: Claude's comprehensive description
         detected_categories: [analysisResult.basic_information?.category_name],
         detected_brands: [analysisResult.basic_information?.brand],
         color_analysis: {},
@@ -325,6 +331,45 @@ export async function executePhase4MonitoringSetup(productId: string): Promise<v
 
     // 4. Call your existing SEO service
     const seoData = await callSEOAPI(seoRequest);
+
+    // 4.1. Save SEO data to seo_analysis_data table using our new mapping
+    try {
+      const seoAnalysisData = mapSEODataToSEOAnalysisFields(seoData, productId);
+      const { error: seoAnalysisError } = await supabaseAdmin
+        .from('seo_analysis_data')
+        .upsert(seoAnalysisData, { onConflict: 'product_id' });
+
+      if (seoAnalysisError) {
+        console.error('❌ Failed to save SEO analysis data:', seoAnalysisError);
+      } else {
+        console.log('✅ [PHASE4] SEO analysis data saved to seo_analysis_data table');
+      }
+    } catch (seoError) {
+      console.error('❌ [PHASE4] SEO analysis data mapping failed:', seoError);
+    }
+
+    // 4.2. Save SEO data to products table SEO fields using our mapping
+    try {
+      const { data: existingProduct } = await supabaseAdmin
+        .from('products')
+        .select('*')
+        .eq('id', productId)
+        .single();
+
+      const seoProductData = mapSEODataToProductFields(seoData, existingProduct || {});
+      const { error: productSeoError } = await supabaseAdmin
+        .from('products')
+        .update(seoProductData)
+        .eq('id', productId);
+
+      if (productSeoError) {
+        console.error('❌ Failed to save SEO data to products table:', productSeoError);
+      } else {
+        console.log('✅ [PHASE4] SEO data saved to products table');
+      }
+    } catch (productSeoError) {
+      console.error('❌ [PHASE4] Product SEO data mapping failed:', productSeoError);
+    }
 
     // 5. Set up monitoring configuration
     const monitoringConfig = {
