@@ -1,10 +1,12 @@
 // app/api/dashboard/products/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/supabase/server'
+
+export const runtime = 'nodejs'
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = createServerClient()
+    const supabase = await createClient()
     
     // Use demo user directly (no authentication required)
     const userId = '66c9ebb5-0eed-429a-acde-a0ecb85a8eb1'  // Demo user
@@ -20,39 +22,16 @@ export async function GET(request: NextRequest) {
 
     console.log('🔍 [PRODUCTS] Query params:', { status, search, page, limit })
 
-    // Build query - include pipeline phases for progress calculation
+    // Build query - get products with enriched data (temporarily removing pipeline_phases due to permissions)
     let query = supabase
       .from('products')
       .select(`
-        id,
-        user_id,
-        name,
-        model,
-        status,
-        current_phase,
-        is_pipeline_running,
-        brand,
-        category,
-        created_at,
-        updated_at,
-        ai_confidence,
+        *,
         product_images(
           id,
           image_url,
           is_primary,
           file_name
-        ),
-        pipeline_phases(
-          id,
-          phase_number,
-          phase_name,
-          status,
-          progress_percentage,
-          started_at,
-          completed_at,
-          error_message,
-          created_at,
-          updated_at
         )
       `)
       .eq('user_id', userId)
@@ -80,6 +59,7 @@ export async function GET(request: NextRequest) {
       countQuery.or(`name.ilike.%${search}%,model.ilike.%${search}%`)
     }
 
+    // First get products and count
     const [{ data: products, error: productsError }, { count, error: countError }] = await Promise.all([
       query.range(offset, offset + limit - 1),
       countQuery
@@ -93,13 +73,40 @@ export async function GET(request: NextRequest) {
       throw new Error(`Failed to fetch count: ${countError.message}`)
     }
 
+    // Get all product IDs for bulk enrichment data fetch
+    const productIds = (products || []).map(p => p.id)
+    console.log(`🔍 [PRODUCTS] Fetching enrichment data for ${productIds.length} products`)
+
+    // Bulk fetch enrichment data from related tables
+    const [
+      { data: marketData },
+      { data: analysisData },
+      { data: seoData }
+    ] = await Promise.all([
+      supabase.from('market_research_data').select('*').in('product_id', productIds),
+      supabase.from('product_analysis_data').select('*').in('product_id', productIds),
+      supabase.from('seo_analysis_data').select('*').in('product_id', productIds)
+    ])
+
+    console.log(`📊 [PRODUCTS] Enrichment data: market=${marketData?.length || 0}, analysis=${analysisData?.length || 0}, seo=${seoData?.length || 0}`)
+
+    // Create lookup maps for enrichment data
+    const marketDataMap = new Map((marketData || []).map(item => [item.product_id, item]))
+    const analysisDataMap = new Map((analysisData || []).map(item => [item.product_id, item]))
+    const seoDataMap = new Map((seoData || []).map(item => [item.product_id, item]))
+
     // Transform data to match dashboard interface
     const transformedProducts = (products || []).map((product: any) => {
       // Get primary image or first image
       const primaryImage = product.product_images?.find((img: any) => img.is_primary) || product.product_images?.[0]
 
-      // Calculate progress from pipeline phases
-      const progress = calculateProgressFromPhases(product.pipeline_phases || [])
+      // Get enrichment data for this product
+      const marketEnrichment = marketDataMap.get(product.id)
+      const analysisEnrichment = analysisDataMap.get(product.id)
+      const seoEnrichment = seoDataMap.get(product.id)
+
+      // Calculate progress from current_phase (since pipeline_phases has permission issues)
+      const progress = _getProgressFromPhase(product.current_phase, product.status)
 
       return {
         id: product.id,
@@ -111,20 +118,60 @@ export async function GET(request: NextRequest) {
         createdAt: product.created_at,
         updatedAt: product.updated_at,
         thumbnailUrl: primaryImage?.image_url,
-        error: null, // Error handling placeholder
-        price: undefined, // Will be populated when we add market data
+        error: null,
+        
+        // PRICING DATA - Merge from products table and enrichment tables
+        msrp: marketEnrichment?.msrp || product.msrp,
+        amazon_price: marketEnrichment?.amazon_price || product.amazon_price,
+        ebay_price: marketEnrichment?.ebay_price || product.ebay_price,
+        competitive_price: marketEnrichment?.competitive_price || product.competitive_price,
+        
+        // PRODUCT SPECIFICATIONS - Merge from products table and analysis enrichment
+        description: analysisEnrichment?.description || product.description,
+        key_features: analysisEnrichment?.key_features || product.key_features,
+        technical_specs: analysisEnrichment?.technical_specs || product.technical_specs,
+        dimensions: analysisEnrichment?.dimensions || product.dimensions,
+        model_variations: analysisEnrichment?.model_variations || product.model_variations,
+        year_released: analysisEnrichment?.year_released || product.year_released,
+        key_features_count: product.key_features_count,
+        has_technical_specs: product.has_technical_specs,
+        
+        // SEO DATA from enrichment tables
+        seo_title: seoEnrichment?.seo_title,
+        meta_description: seoEnrichment?.meta_description,
+        seo_keywords: seoEnrichment?.keywords,
+        seo_score: seoEnrichment?.seo_score,
+        
         platforms: getPlatformsFromProduct(product),
         brand: product.brand || 'Unknown',
         category: product.category || 'General',
         ai_confidence: product.ai_confidence,
         
-        // Include pipeline phases for detailed progress tracking
-        phases: product.pipeline_phases || [],
+        // Include empty phases array (permission issues with pipeline_phases)
+        phases: [],
         
-        // Placeholder for analysis data (will be populated when tables are ready)
-        analysisData: undefined,
-        marketData: undefined,
-        seoData: undefined,
+        // ENRICHED MARKET DATA - Comprehensive pricing and research info
+        marketData: {
+          // Primary pricing from products table or enrichment
+          msrp: marketEnrichment?.msrp || product.msrp,
+          amazonPrice: marketEnrichment?.amazon_price || product.amazon_price,
+          ebayPrice: marketEnrichment?.ebay_price || product.ebay_price,
+          competitivePrice: marketEnrichment?.competitive_price || product.competitive_price,
+          
+          // Additional market research from enrichment
+          researchNotes: marketEnrichment?.research_notes,
+          brandInfo: marketEnrichment?.brand,
+          categoryInfo: marketEnrichment?.category,
+          yearInfo: marketEnrichment?.year,
+          
+          // Data availability flags
+          hasMultiplePrices: !!(product.msrp && product.ebay_price && product.amazon_price),
+          hasEnrichmentData: !!(marketEnrichment || analysisEnrichment || seoEnrichment),
+          hasMarketResearch: !!marketEnrichment,
+          hasProductAnalysis: !!analysisEnrichment,
+          hasSeoData: !!seoEnrichment
+        },
+        
         listings: []
       }
     })
