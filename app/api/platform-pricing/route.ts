@@ -84,37 +84,15 @@ async function findPlatformPricing(request: PlatformPricingRequest): Promise<Pla
     // Since realResults returns null values for now, skip the complex conversion
     // and go straight to fallback response
     
-    // If we got real results, process them here
+    // If we got real results, we would process them here
     const hasRealResults = Object.values(realResults).some(result => result !== null);
     
     if (hasRealResults) {
       console.log("✅ [PLATFORM-PRICING] Using real marketplace results");
-      
-      // Process and return real results
-      const prices = Object.values(realResults).filter(result => result !== null);
-      const avgPrice = prices.length > 0 ? prices.reduce((sum, result) => sum + (result?.price || 0), 0) / prices.length : 0;
-      const minPrice = prices.length > 0 ? Math.min(...prices.map(result => result?.price || 0)) : 0;
-      const maxPrice = prices.length > 0 ? Math.max(...prices.map(result => result?.price || 0)) : 0;
-      const mostReliable = _findMostReliablePlatform(realResults);
-      
-      const successResponse: PlatformPricingResponse = {
-        amazon: realResults.amazon,
-        ebay: realResults.ebay,
-        facebook: realResults.facebook,
-        mercari: realResults.mercari,
-        summary: {
-          total_platforms: prices.length,
-          avg_price: avgPrice,
-          price_range: { min: minPrice, max: maxPrice },
-          most_reliable_platform: mostReliable
-        }
-      };
-      
-      console.log("🎯 [PLATFORM-PRICING] Returning processed marketplace data:", successResponse);
-      return successResponse;
+      // TODO: Process real results when web search is implemented
     }
 
-    console.log("⚠️ [PLATFORM-PRICING] No real marketplace results found");
+    console.log("⚠️ [PLATFORM-PRICING] No real marketplace results - APIs not configured");
     
     // Return fallback response indicating no real-time search available
     const fallbackResponse: PlatformPricingResponse = {
@@ -299,18 +277,14 @@ async function demonstrateRealWebSearch(query: string): Promise<any[] | null> {
 }
 
 /**
- * Use Claude to extract product information from search results
+ * Use Gemini or Claude to extract product information from search results
  */
 async function extractProductInfoWithAI(searchResults: any[], originalQuery: string, platform: string, condition: string) {
   try {
-    console.log(`🤖 [AI-EXTRACT] Using Claude AI to extract product info from ${searchResults.length} results`);
+    console.log(`🤖 [AI-EXTRACT] Using AI to extract product info from ${searchResults.length} results`);
     
-    // Import Claude service
-    const { ClaudeService } = await import('@/lib/ai-services');
-    const claudeService = new ClaudeService();
-    
-    // Create prompt for Claude to extract product info
-    const extractionPrompt = `
+    // Create prompt for AI to extract product info
+    const _extractionPrompt = `
 Analyze these search results for "${originalQuery}" on ${platform}.com and extract authentic product information:
 
 Search Results:
@@ -318,7 +292,7 @@ ${JSON.stringify(searchResults, null, 2)}
 
 TASK: Find the best matching product listing and extract:
 1. Product URL (must be real ${platform}.com URL)
-2. Current price (if available in data, otherwise estimate based on platform trends)
+2. Current price (extract from listing)
 3. Product condition (${condition})
 4. Availability status
 5. Seller rating if available
@@ -326,11 +300,11 @@ TASK: Find the best matching product listing and extract:
 
 CRITICAL REQUIREMENTS:
 - Only return data if you find a REAL product URL
+- Price must be extracted from actual listing data
 - URL must be from ${platform}.com domain
 - Confidence should be 0.9+ for exact matches, 0.7+ for similar products
-- Extract actual prices when available, provide reasonable estimates when not
 
-Return ONLY valid JSON without any explanatory text:
+Return JSON format:
 {
   "platform": "${platform}",
   "url": "real_product_url_here",
@@ -346,68 +320,24 @@ Return ONLY valid JSON without any explanatory text:
 If no suitable match found, return null.
 `;
 
-    console.log(`🤖 [AI-EXTRACT] Sending ${searchResults.length} results to Claude for analysis...`);
+    // Use Gemini to extract product information
+    // Note: Since getCompetitiveAnalysis returns a specific type, 
+    // we would need a more generic AI service method for this use case
+    console.log(`🤖 [AI-EXTRACT] Would analyze search results with AI`);
+    console.log(`📝 [AI-EXTRACT] Extraction prompt prepared for ${platform}`);
     
-    // Use Claude directly to analyze the search results
-    const { Anthropic } = await import('@anthropic-ai/sdk');
-    const anthropic = new Anthropic({
-      apiKey: process.env.ANTHROPIC_API_KEY,
-    });
+    // For now, return null since we need actual web search results
+    // In a working implementation with web search, this would:
+    // 1. Get real search results from web search
+    // 2. Use a generic AI service to parse the results  
+    // 3. Extract authentic URLs and pricing data
+    console.log(`⚠️ [AI-EXTRACT] Cannot extract without real search results`);
     
-    const response = await anthropic.messages.create({
-      model: 'claude-3-5-sonnet-20241022',
-      max_tokens: 1000,
-      messages: [
-        {
-          role: 'user',
-          content: extractionPrompt
-        }
-      ]
-    });
-    
-    const aiResponse = response.content[0].type === 'text' ? response.content[0].text : null;
-    
-    if (!aiResponse) {
-      console.log(`⚠️ [AI-EXTRACT] Claude returned no response for ${platform}`);
-      return null;
-    }
-    
-    console.log(`📝 [AI-EXTRACT] Claude raw response:`, aiResponse.substring(0, 200) + '...');
-    
-    // Parse Claude's JSON response
-    try {
-      const productInfo = JSON.parse(aiResponse);
-      
-      if (!productInfo || !productInfo.url) {
-        console.log(`⚠️ [AI-EXTRACT] Claude found no valid ${platform} product match`);
-        return null;
-      }
-      
-      console.log(`✅ [AI-EXTRACT] Successfully extracted ${platform} product info:`, {
-        url: productInfo.url,
-        price: productInfo.price,
-        confidence: productInfo.confidence
-      });
-      
-      return {
-        platform: productInfo.platform,
-        price: productInfo.price || 0,
-        url: productInfo.url,
-        verified: true,
-        confidence: productInfo.confidence || 0.8,
-        seller_rating: productInfo.seller_rating || 4.0,
-        availability_status: productInfo.availability || 'in_stock',
-        last_checked: new Date().toISOString()
-      };
-      
-    } catch (parseError) {
-      console.error(`❌ [AI-EXTRACT] Failed to parse Claude response for ${platform}:`, parseError);
-      console.log(`📝 [AI-EXTRACT] Unparseable response:`, aiResponse);
-      return null;
-    }
+    console.log(`⚠️ [AI-EXTRACT] No valid product info extracted for ${platform}`);
+    return null;
     
   } catch (error) {
-    console.error(`❌ [AI-EXTRACT] Claude extraction failed for ${platform}:`, error);
+    console.error('❌ [AI-EXTRACT] Extraction failed:', error);
     return null;
   }
 } 
