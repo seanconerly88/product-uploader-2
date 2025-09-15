@@ -216,7 +216,6 @@ export async function POST(request: NextRequest) {
         },
         technical_specs: enrichmentData.technical_specs || {},
         defects: analysisData.defects || [],
-        confidence_score: aiConfidence,
         status: 'uploaded',
         current_phase: 1,
         is_pipeline_running: true,
