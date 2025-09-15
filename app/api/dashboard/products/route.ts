@@ -128,8 +128,8 @@ export async function GET(request: NextRequest) {
         ebay_price: marketEnrichment?.ebay_price || product.ebay_price,
         competitive_price: marketEnrichment?.competitive_price || product.competitive_price,
         
-        // PRODUCT SPECIFICATIONS - Merge from products table and analysis enrichment
-        description: analysisEnrichment?.description || product.description,
+        // PRODUCT SPECIFICATIONS - Use products table fields (analysis enrichment tables are empty)
+        description: product.product_description || product.description,
         key_features: analysisEnrichment?.key_features || product.key_features,
         technical_specs: analysisEnrichment?.technical_specs || product.technical_specs,
         dimensions: analysisEnrichment?.dimensions || product.dimensions,
@@ -138,10 +138,10 @@ export async function GET(request: NextRequest) {
         key_features_count: product.key_features_count,
         has_technical_specs: product.has_technical_specs,
         
-        // SEO DATA from enrichment tables
-        seo_title: seoEnrichment?.seo_title,
-        meta_description: seoEnrichment?.meta_description,
-        seo_keywords: seoEnrichment?.keywords,
+        // SEO DATA - Use products table fields (seo enrichment table is empty)
+        seo_title: product.seo_title,
+        meta_description: product.meta_description,
+        seo_keywords: product.keywords,
         seo_score: seoEnrichment?.seo_score,
         
         platforms: getPlatformsFromProduct(product),
