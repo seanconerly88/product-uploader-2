@@ -710,6 +710,73 @@ export default function Dashboard() {
                           )}
                         </div>
                       )}
+
+                      {/* SPECIFICATIONS & FEATURES - Show condensed technical info */}
+                      {isCompleted && ((product.key_features?.length || 0) > 0 || product.technical_specs || product.dimensions) && (
+                        <div className="mt-3 space-y-2">
+                          {/* Key Features */}
+                          {(product.key_features?.length || 0) > 0 && (
+                            <div className="text-xs">
+                              <span className="text-neutral-400">Features:</span>
+                              <span className="text-neutral-200 ml-1">
+                                {product.key_features.slice(0, 2).join(", ")}
+                                {product.key_features.length > 2 && ` (+${product.key_features.length - 2} more)`}
+                              </span>
+                            </div>
+                          )}
+                          
+                          {/* Key Dimensions */}
+                          {product.dimensions && (() => {
+                            try {
+                              const dims = typeof product.dimensions === 'string' ? JSON.parse(product.dimensions) : product.dimensions;
+                              const width = dims?.width || dims?.Width || dims?.width_inches;
+                              const height = dims?.height || dims?.Height || dims?.height_inches;
+                              const depth = dims?.depth || dims?.Depth || dims?.depth_inches;
+                              
+                              if (width || height || depth) {
+                                return (
+                                  <div className="text-xs">
+                                    <span className="text-neutral-400">Dimensions:</span>
+                                    <span className="text-neutral-200 ml-1">
+                                      {[
+                                        width && `W: ${typeof width === 'number' ? width + '"' : width}`,
+                                        height && `H: ${typeof height === 'number' ? height + '"' : height}`,
+                                        depth && `D: ${typeof depth === 'number' ? depth + '"' : depth}`
+                                      ].filter(Boolean).join(", ")}
+                                    </span>
+                                  </div>
+                                );
+                              }
+                            } catch (error) {
+                              console.warn('Failed to parse dimensions:', error);
+                            }
+                            return null;
+                          })()}
+                          
+                          {/* Key Technical Specs */}
+                          {product.technical_specs && (() => {
+                            try {
+                              const specs = typeof product.technical_specs === 'string' ? JSON.parse(product.technical_specs) : product.technical_specs;
+                              const keySpecs = Object.entries(specs || {}).slice(0, 2);
+                              
+                              if (keySpecs.length > 0) {
+                                return (
+                                  <div className="text-xs">
+                                    <span className="text-neutral-400">Specs:</span>
+                                    <span className="text-neutral-200 ml-1">
+                                      {keySpecs.map(([key, value]) => `${key}: ${value}`).join(", ")}
+                                      {Object.keys(specs || {}).length > 2 && ` (+${Object.keys(specs).length - 2} more)`}
+                                    </span>
+                                  </div>
+                                );
+                              }
+                            } catch (error) {
+                              console.warn('Failed to parse technical specs:', error);
+                            }
+                            return null;
+                          })()}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-3">
