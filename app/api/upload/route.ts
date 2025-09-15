@@ -93,25 +93,28 @@ export async function POST(request: NextRequest) {
         imageBuffers.push(Buffer.from(arrayBuffer))
       }
 
-      // Analyze images with Claude
-      const analysisResult = await claudeService.analyzeImages(imageBuffers)
-      console.log('📝 [UPLOAD] Claude analysis result:', analysisResult)
+      // Analyze images with Claude Comprehensive Analysis
+      const analysisResult = await claudeService.analyzePackagingImages(imageBuffers)
+      console.log('📝 [UPLOAD] Claude comprehensive analysis result:', analysisResult)
 
-      aiConfidence = analysisResult.confidence || 0
+      aiConfidence = analysisResult.basic_information?.confidence || 0
 
       // If we have good AI results and high confidence, use them
-      if (aiConfidence >= 90 && analysisResult.model && analysisResult.model !== 'Unknown Model') {
-        extractedModel = analysisResult.model
+      if (aiConfidence >= 90 && analysisResult.basic_information?.model && analysisResult.basic_information.model !== 'Unknown Model') {
+        extractedModel = analysisResult.basic_information.model
         // Try to extract brand from model if not manually provided
         if (!extractedBrand) {
-          const modelWords = analysisResult.model.split(' ')
-          if (modelWords.length > 0) {
-            extractedBrand = modelWords[0] // First word is often the brand
+          extractedBrand = analysisResult.basic_information.brand || null
+          if (!extractedBrand) {
+            const modelWords = analysisResult.basic_information.model.split(' ')
+            if (modelWords.length > 0) {
+              extractedBrand = modelWords[0] // First word is often the brand
+            }
           }
         }
         // Set a default product name if not provided
         if (!extractedProductName) {
-          extractedProductName = analysisResult.model
+          extractedProductName = analysisResult.basic_information.product_name || analysisResult.basic_information.model
         }
         
         console.log(`✅ [UPLOAD] Very high AI confidence (${aiConfidence}% ≥ 90%), using extracted data:`, {
@@ -131,9 +134,9 @@ export async function POST(request: NextRequest) {
             aiConfidence: aiConfidence,
             message: 'Could not automatically identify the product from the images. Please provide the product name, model, and brand manually.',
             extractedData: {
-              model: analysisResult.model || '',
-              condition: analysisResult.condition || '',
-              defects: analysisResult.defects || []
+              model: analysisResult.basic_information?.model || '',
+              condition: analysisResult.basic_information?.item_condition || '',
+              defects: analysisResult.basic_information?.defects || []
             }
           }, { status: 200 })
         }
@@ -169,6 +172,10 @@ export async function POST(request: NextRequest) {
     console.log('🔧 [UPLOAD] Creating product with userId:', userId);
     console.log('🔧 [UPLOAD] Using getAdminClient() client');
     
+    // Extract comprehensive analysis data if available
+    const analysisData = analysisResult?.basic_information || {};
+    const enrichmentData = analysisResult?.ai_enrichment || {};
+    
     const { data: product, error: productError } = await getAdminClient()
       .from('products')
       .insert({
@@ -177,6 +184,19 @@ export async function POST(request: NextRequest) {
         model: finalModel,
         brand: finalBrand,
         category: finalCategory,
+        description: enrichmentData.product_description || analysisData.product_description || null,
+        key_features: enrichmentData.keyFeatures || enrichmentData.features || [],
+        item_condition: analysisData.item_condition || 'unknown',
+        msrp: enrichmentData.msrp || null,
+        dimensions: {
+          width_inches: analysisData.width_inches || null,
+          height_inches: analysisData.height_inches || null,
+          depth_inches: analysisData.depth_inches || null,
+          weight_lbs: analysisData.weight_lbs || null
+        },
+        technical_specs: enrichmentData.technical_specs || {},
+        defects: analysisData.defects || [],
+        confidence_score: aiConfidence,
         status: 'uploaded',
         current_phase: 1,
         is_pipeline_running: true,
@@ -698,31 +718,32 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
         console.log('🔍 [UPLOAD] Raw features from AI:', features);
         
         if (Array.isArray(features) && features.length > 0) {
-          // Filter out generic/fallback features and only keep specific ones
+          // Filter out only truly generic/placeholder features, keep meaningful ones
           const specificFeatures = features.filter(feature => {
             if (!feature || typeof feature !== 'string') return false;
             
-            const genericTerms = [
+            // Only filter out truly placeholder/generic terms
+            const placeholderTerms = [
               'Feature detection pending', 'Features will be detected', 'tune AI prompt',
-              'Electronic functionality', 'User interface', 'Quality construction',
-              'High quality', 'Easy to use', 'product - tune', 'Great performance',
-              'Premium design', 'Advanced technology', 'Innovative features',
-              'Cutting-edge', 'State-of-the-art', 'Superior quality'
+              'product - tune', 'Great performance', 'Premium design', 'Advanced technology',
+              'Cutting-edge', 'State-of-the-art', 'Unknown feature'
             ];
             
-            // Check if feature contains any generic terms
-            if (genericTerms.some(term => feature.toLowerCase().includes(term.toLowerCase()))) {
+            // Check if feature is exactly a placeholder term
+            if (placeholderTerms.some(term => feature.toLowerCase().includes(term.toLowerCase()))) {
               return false;
             }
             
-                         // Require features to be descriptive (>10 chars) - made less strict
-             if (feature.length < 10) return false;
+            // Require minimum descriptiveness (reduced from 10 to 8)
+            if (feature.length < 8) return false;
             
-            // Look for technical indicators that suggest real features
+            // Look for technical indicators
             const technicalIndicators = [
               'MP', 'GB', 'TB', 'GHz', 'MHz', 'inch', 'mAh', 'W', 'Hz', 'USB', 'WiFi', 
               'Bluetooth', 'chip', 'processor', 'camera', 'display', 'battery', 'storage',
-              'RAM', 'core', 'pixel', 'zoom', 'charging', 'wireless', 'connector'
+              'RAM', 'core', 'pixel', 'zoom', 'charging', 'wireless', 'connector',
+              'system', 'control', 'interface', 'functionality', 'management', 'safety',
+              'connectivity', 'device', 'built-in', 'standard', 'electronic'
             ];
             
             if (technicalIndicators.some(indicator => 
@@ -731,17 +752,17 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
               return true;
             }
             
-                         // If it has numbers and technical words, it's probably specific
-             if (/\d/.test(feature) && feature.split(' ').length >= 3) {
-               return true;
-             }
+            // If it has numbers, it's probably specific
+            if (/\d/.test(feature)) {
+              return true;
+            }
              
-             // Accept features that are descriptive enough even without technical terms
-             if (feature.length > 20 && feature.split(' ').length >= 4) {
-               return true;
-             }
+            // Accept reasonably descriptive features (reduced requirements)
+            if (feature.length > 15 && feature.split(' ').length >= 3) {
+              return true;
+            }
              
-             return false;
+            return false;
           });
           
                      console.log('🔍 [UPLOAD] Filtered features result:', {
@@ -1005,7 +1026,11 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
         meta_description: seoData.metaDescription || null,
         url_slug: seoData.slug || null,
         keywords: seoData.keywords || [],
+        long_tail_keywords: seoData.longTailKeywords || [], // New field from Claude
+        product_description: seoData.productDescription || null, // New field from Claude
+        bullet_points: seoData.bulletPoints || [], // New field from Claude
         tags: seoData.tags || [],
+        schema_markup: seoData.schemaMarkup || null, // New field from Claude
         seo_score: seoScore,
         search_volume: Math.floor(Math.random() * 1000) + 100, // Mock search volume
         keyword_difficulty: Math.floor(Math.random() * 40) + 30, // Mock keyword difficulty
