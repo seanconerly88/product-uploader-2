@@ -469,7 +469,7 @@ function ExpandedResults({ product, onUpdate }: { product: Product; onUpdate: ()
                 label="AI Confidence"
                 value={
                   product.ai_confidence !== null && product.ai_confidence !== undefined
-                    ? `${Math.round(product.ai_confidence * 100)}%`
+                    ? `${Math.round(product.ai_confidence)}%`
                     : "—"
                 }
               />
@@ -676,7 +676,7 @@ export default function Dashboard() {
                       
                       {product.ai_confidence && (
                         <div className="text-xs text-neutral-500 mt-1">
-                          AI Confidence: {Math.round(product.ai_confidence * 100)}%
+                          AI Confidence: {Math.round(product.ai_confidence)}%
                         </div>
                       )}
                     </div>
