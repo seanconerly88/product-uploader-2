@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { supabase as supabaseAdmin } from '@/lib/supabase/admin'
+import { getAdminClient } from '@/lib/supabase/admin'
 import { NextRequest, NextResponse } from 'next/server'
 import { claudeService } from '@/lib/ai-services'
 
@@ -167,9 +167,9 @@ export async function POST(request: NextRequest) {
 
     // Step 1: Create product
     console.log('🔧 [UPLOAD] Creating product with userId:', userId);
-    console.log('🔧 [UPLOAD] Using supabaseAdmin client');
+    console.log('🔧 [UPLOAD] Using getAdminClient() client');
     
-    const { data: product, error: productError } = await supabaseAdmin
+    const { data: product, error: productError } = await getAdminClient()
       .from('products')
       .insert({
         user_id: userId,
@@ -199,17 +199,17 @@ export async function POST(request: NextRequest) {
       const fileExt = file.name.split('.').pop() || 'jpg'
       const fileName = `${product.id}/${Date.now()}-${i}.${fileExt}`
       try {
-        const { error: uploadError } = await supabaseAdmin.storage
+        const { error: uploadError } = await getAdminClient().storage
           .from('product-images')
           .upload(fileName, file)
         if (uploadError) {
           throw new Error(`Upload failed: ${uploadError.message}`)
         }
-        const { data: { publicUrl } } = supabaseAdmin.storage
+        const { data: { publicUrl } } = getAdminClient().storage
           .from('product-images')
           .getPublicUrl(fileName)
         imageUrls.push(publicUrl)
-        await supabaseAdmin
+        await getAdminClient()
           .from('product_images')
           .insert({
             product_id: product.id,
@@ -233,12 +233,12 @@ export async function POST(request: NextRequest) {
       { phase_number: 3, phase_name: 'Smart Pricing', can_start: false, status: 'pending' },
       { phase_number: 4, phase_name: 'SEO & Publishing', can_start: false, status: 'pending' }
     ]
-    const { data: existingPhases } = await supabaseAdmin
+    const { data: existingPhases } = await getAdminClient()
       .from('pipeline_phases')
       .select('phase_number')
       .eq('product_id', product.id)
     if (!existingPhases || existingPhases.length === 0) {
-      await supabaseAdmin
+      await getAdminClient()
         .from('pipeline_phases')
         .insert(
           phases.map(phase => ({
@@ -251,7 +251,7 @@ export async function POST(request: NextRequest) {
           }))
         )
     } else {
-      await supabaseAdmin
+      await getAdminClient()
         .from('pipeline_phases')
         .update({
           status: 'pending',
@@ -269,7 +269,7 @@ export async function POST(request: NextRequest) {
       brand: finalBrand,
       category: finalCategory,
       imageUrls,
-      supabase: supabaseAdmin
+      supabase: getAdminClient()
     })
 
     // Respond to user immediately
@@ -401,7 +401,7 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
           .filter(([field, score]) => !enrichData?.[field] || score < confidenceThreshold)
           .map(([field]) => field);
         // Save confidence and missingFields to product record
-        await supabaseAdmin
+        await getAdminClient()
           .from('products')
           .update({
             ai_confidence: confidence,
@@ -535,7 +535,7 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
 
     console.log('🔄 [UPLOAD] Updating products with data:', JSON.stringify(productUpdateData, null, 2));
 
-    await supabaseAdmin
+    await getAdminClient()
       .from('products')
       .update(productUpdateData)
       .eq('id', product.id);
@@ -554,10 +554,10 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
       image_quality_score: 90, // Example value
       completeness_score: 100 // Example value
     }
-    await supabaseAdmin
+    await getAdminClient()
       .from('product_analysis_data')
       .upsert(analysisData, { onConflict: 'product_id' })
-    await supabaseAdmin
+    await getAdminClient()
       .from('pipeline_phases')
       .update({ status: 'completed', progress_percentage: 100, completed_at: new Date().toISOString() })
       .eq('product_id', product.id)
@@ -655,7 +655,7 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
     });
 
     // First check if record exists, then insert or update accordingly
-    const { data: existingData } = await supabaseAdmin
+    const { data: existingData } = await getAdminClient()
       .from('market_research_data')
       .select('id')
       .eq('product_id', product.id)
@@ -664,14 +664,14 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
     let marketDataError;
     if (existingData) {
       // Update existing record
-      const { error } = await supabaseAdmin
+      const { error } = await getAdminClient()
         .from('market_research_data')
         .update(marketData)
         .eq('product_id', product.id)
       marketDataError = error;
     } else {
       // Insert new record
-      const { error } = await supabaseAdmin
+      const { error } = await getAdminClient()
         .from('market_research_data')
         .insert(marketData)
       marketDataError = error;
@@ -850,7 +850,7 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
       year_released: productPricingUpdate.year_released || 'Not provided'
     });
 
-    const { error: pricingUpdateError } = await supabaseAdmin
+    const { error: pricingUpdateError } = await getAdminClient()
       .from('products')
       .update(productPricingUpdate)
       .eq('id', product.id);
@@ -861,7 +861,7 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
     } else {
       console.log('✅ [UPLOAD] Pricing + features data saved to products table successfully');
     }
-    await supabaseAdmin
+    await getAdminClient()
       .from('pipeline_phases')
       .update({ status: 'completed', progress_percentage: 100, completed_at: new Date().toISOString() })
       .eq('product_id', product.id)
