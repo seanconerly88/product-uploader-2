@@ -1,6 +1,7 @@
 // app/api/dashboard/products/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { getAdminClient } from '@/lib/supabase/admin'
 
 export const runtime = 'nodejs'
 
@@ -77,15 +78,16 @@ export async function GET(request: NextRequest) {
     const productIds = (products || []).map(p => p.id)
     console.log(`🔍 [PRODUCTS] Fetching enrichment data for ${productIds.length} products`)
 
-    // Bulk fetch enrichment data from related tables
+    // Bulk fetch enrichment data from related tables using admin client for proper permissions
+    const adminClient = getAdminClient()
     const [
       { data: marketData },
       { data: analysisData },
       { data: seoData }
     ] = await Promise.all([
-      supabase.from('market_research_data').select('*').in('product_id', productIds),
-      supabase.from('product_analysis_data').select('*').in('product_id', productIds),
-      supabase.from('seo_analysis_data').select('*').in('product_id', productIds)
+      adminClient.from('market_research_data').select('*').in('product_id', productIds),
+      adminClient.from('product_analysis_data').select('*').in('product_id', productIds),
+      adminClient.from('seo_analysis_data').select('*').in('product_id', productIds)
     ])
 
     console.log(`📊 [PRODUCTS] Enrichment data: market=${marketData?.length || 0}, analysis=${analysisData?.length || 0}, seo=${seoData?.length || 0}`)

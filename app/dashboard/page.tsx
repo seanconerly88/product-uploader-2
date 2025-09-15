@@ -50,6 +50,8 @@ type Product = {
   amazon_price?: number | null;
   ebay_price?: number | null;
   competitive_price?: number | null;
+  // ENRICHED SEO DATA - From API
+  seo_keywords?: string[] | null;
 };
 
 type ProductImage = {
@@ -127,33 +129,11 @@ function FieldRow({
   );
 }
 
-function MarketResearch({ productId }: { productId: string }) {
-  const [researchData, setResearchData] = useState<MarketResearchData | null>(null);
-  const [loading, setLoading] = useState(false);
+function MarketResearch({ product }: { product: Product }) {
+  // Use data directly from the API response instead of making separate queries
+  const hasMarketData = product.msrp || product.amazon_price || product.ebay_price || product.competitive_price;
 
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      setLoading(true);
-      const { data, error } = await supabase
-        .from("market_research_data")
-        .select("*")
-        .eq("product_id", productId)
-        .single();
-      
-      if (mounted) {
-        if (!error && data) setResearchData(data);
-        setLoading(false);
-      }
-    })();
-    return () => { mounted = false; };
-  }, [productId]);
-
-  if (loading) {
-    return <div className="h-[120px] rounded-lg bg-neutral-900/40 animate-pulse" />;
-  }
-
-  if (!researchData) {
+  if (!hasMarketData) {
     return (
       <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 text-center">
         <p className="text-sm text-neutral-400">No market research data available yet</p>
@@ -167,34 +147,26 @@ function MarketResearch({ productId }: { productId: string }) {
         <div>
           <FieldRow 
             label="Amazon Price ($)" 
-            value={researchData.amazon_price ? `${researchData.amazon_price.toFixed(2)}` : "—"} 
+            value={product.amazon_price ? `${Number(product.amazon_price).toFixed(2)}` : "—"} 
           />
           <FieldRow 
             label="Amazon Link" 
-            value={researchData.amazon_url ? (
-              <a href={researchData.amazon_url} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline text-xs">
-                View on Amazon
-              </a>
-            ) : "—"} 
+            value={"—"} // TODO: Add URL fields to API response if needed
           />
           <FieldRow 
             label="eBay Price ($)" 
-            value={researchData.ebay_price ? `${researchData.ebay_price.toFixed(2)}` : "—"} 
+            value={product.ebay_price ? `${Number(product.ebay_price).toFixed(2)}` : "—"} 
           />
           <FieldRow 
             label="eBay Link" 
-            value={researchData.ebay_url ? (
-              <a href={researchData.ebay_url} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline text-xs">
-                View on eBay
-              </a>
-            ) : "—"} 
+            value={"—"} // TODO: Add URL fields to API response if needed
           />
         </div>
         <div>
-          <FieldRow label="MSRP ($)" value={researchData.msrp ? researchData.msrp.toFixed(2) : "—"} />
-          <FieldRow label="Competitive Price ($)" value={researchData.competitive_price ? researchData.competitive_price.toFixed(2) : "—"} />
-          <FieldRow label="Amazon Rating" value={researchData.amazon_rating ? researchData.amazon_rating.toFixed(1) : "—"} />
-          <FieldRow label="Amazon Reviews" value={researchData.amazon_review_count || "—"} />
+          <FieldRow label="MSRP ($)" value={product.msrp ? Number(product.msrp).toFixed(2) : "—"} />
+          <FieldRow label="Competitive Price ($)" value={product.competitive_price ? Number(product.competitive_price).toFixed(2) : "—"} />
+          <FieldRow label="Amazon Rating" value={"—"} /> {/* TODO: Add rating fields to API response */}
+          <FieldRow label="Amazon Reviews" value={"—"} /> {/* TODO: Add review count to API response */}
         </div>
       </div>
     </div>
@@ -203,34 +175,23 @@ function MarketResearch({ productId }: { productId: string }) {
 
 function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: () => void }) {
   const [generating, setGenerating] = useState(false);
-  const [seoData, setSeoData] = useState<SEOAnalysisData | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      const { data, error } = await supabase
-        .from("seo_analysis_data")
-        .select("*")
-        .eq("product_id", product.id)
-        .single();
-      
-      if (mounted && !error && data) {
-        setSeoData(data);
-      }
-    })();
-    return () => { mounted = false; };
-  }, [product.id]);
+  
+  // Use SEO data directly from the API response
+  const seoData = {
+    seo_title: product.seo_title,
+    meta_description: product.meta_description,
+    url_slug: product.url_slug,
+    keywords: product.seo_keywords || product.keywords,
+    tags: product.keywords // Using keywords as tags for now
+  };
+  
+  // Check if we have any SEO data
+  const hasSeoData = seoData.seo_title || seoData.meta_description || seoData.url_slug || (seoData.keywords && seoData.keywords.length > 0);
 
   const generateSEO = async () => {
     setGenerating(true);
     try {
-      // Get marketplace data for SEO context
-      const { data: marketData } = await supabase
-        .from("market_research_data")
-        .select("amazon_price, ebay_price, msrp")
-        .eq("product_id", product.id)
-        .single();
-      
+      // Use marketplace data from API response instead of separate query
       const response = await fetch('/api/seo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -243,16 +204,16 @@ function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: ()
           description: product.description,
           keyFeatures: product.key_features || [],
           marketplaceData: {
-            amazonPrice: marketData?.amazon_price,
-            ebayPrice: marketData?.ebay_price,
-            msrp: marketData?.msrp,
+            amazonPrice: product.amazon_price,
+            ebayPrice: product.ebay_price,
+            msrp: product.msrp,
           }
         })
       });
 
       const result = await response.json();
       if (result.data) {
-        setSeoData(result.data);
+        // SEO data will be refreshed through the API after generation
         onGenerate();
       }
     } catch (error) {
@@ -270,11 +231,11 @@ function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: ()
           disabled={generating}
           className="px-3 py-1 text-xs bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white rounded-md transition"
         >
-          {generating ? 'Generating...' : seoData ? 'Regenerate' : 'Generate'}
+          {generating ? 'Generating...' : hasSeoData ? 'Regenerate' : 'Generate'}
         </button>
       </div>
       
-      {seoData ? (
+      {hasSeoData ? (
         <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 space-y-3">
           <div>
             <label className="text-xs text-neutral-400 uppercase tracking-wide">SEO Title</label>
@@ -514,7 +475,7 @@ function ExpandedResults({ product, onUpdate }: { product: Product; onUpdate: ()
 
           <div className="space-y-2">
             <SectionTitle>Market Research</SectionTitle>
-            <MarketResearch productId={product.id} />
+            <MarketResearch product={product} />
           </div>
 
           <div className="space-y-2">
