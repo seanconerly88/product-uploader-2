@@ -45,6 +45,11 @@ type Product = {
   analysis_metadata?: any;
   error_message?: string | null;
   published_at?: string | null;
+  // ENRICHED PRICING DATA - From API
+  msrp?: number | null;
+  amazon_price?: number | null;
+  ebay_price?: number | null;
+  competitive_price?: number | null;
 };
 
 type ProductImage = {
@@ -677,6 +682,32 @@ export default function Dashboard() {
                       {product.ai_confidence && (
                         <div className="text-xs text-neutral-500 mt-1">
                           AI Confidence: {Math.round(product.ai_confidence)}%
+                        </div>
+                      )}
+
+                      {/* PRICING DATA - Show enriched marketplace pricing */}
+                      {isCompleted && (product.msrp || product.amazon_price || product.ebay_price || product.competitive_price) && (
+                        <div className="flex flex-wrap gap-2 mt-3">
+                          {product.msrp && (
+                            <div className="px-2 py-1 bg-green-900/30 text-green-300 rounded text-xs">
+                              MSRP: ${Number(product.msrp).toFixed(2)}
+                            </div>
+                          )}
+                          {product.amazon_price && (
+                            <div className="px-2 py-1 bg-orange-900/30 text-orange-300 rounded text-xs">
+                              Amazon: ${Number(product.amazon_price).toFixed(2)}
+                            </div>
+                          )}
+                          {product.ebay_price && (
+                            <div className="px-2 py-1 bg-blue-900/30 text-blue-300 rounded text-xs">
+                              eBay: ${Number(product.ebay_price).toFixed(2)}
+                            </div>
+                          )}
+                          {product.competitive_price && (
+                            <div className="px-2 py-1 bg-purple-900/30 text-purple-300 rounded text-xs">
+                              Competitive: ${Number(product.competitive_price).toFixed(2)}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
