@@ -155,8 +155,7 @@ export async function POST(request: NextRequest) {
             message: 'Could not automatically identify the product from the images. Please provide the product name, model, and brand manually.',
             extractedData: {
               model: analysisResult.basic_information?.model_number || '',
-              condition: '',
-              defects: []
+              condition: ''
             }
           }, { status: 200 })
         }
@@ -215,7 +214,6 @@ export async function POST(request: NextRequest) {
           weight_lbs: analysisData.weight_lbs || null
         },
         technical_specs: enrichmentData.technical_specs || {},
-        defects: analysisData.defects || [],
         status: 'uploaded',
         current_phase: 1,
         is_pipeline_running: true,
