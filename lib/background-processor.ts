@@ -1,8 +1,8 @@
 // lib/background-processor.ts
-import { supabase } from '@/lib/supabase/client';
+import { getAdminClient } from '@/lib/supabase/admin';
 import { claudeService } from '@/lib/ai-services';
 import { SEORequest } from '@/lib/types';
-// createClient import removed as it's not used
+// Using admin client for server-side background processing
 
 interface QueuedProduct {
   productId: string;
@@ -184,7 +184,7 @@ class BackgroundProcessor {
     console.log(`📊 [PHASE-2] Starting market research for ${productId}`);
 
     // Get product data
-    const { data: product } = await supabase
+    const { data: product } = await getAdminClient()
       .from('products')
       .select('name, model')
       .eq('id', productId)
@@ -238,8 +238,8 @@ class BackgroundProcessor {
     };
 
     // Save market research data
-    await supabase
-      .from('product_market_data')
+    await getAdminClient()
+      .from('market_research_data')
       .insert({
         product_id: productId,
         ...marketData
@@ -255,7 +255,7 @@ class BackgroundProcessor {
     console.log(`📝 [PHASE-3] Generating listings for ${productId}`);
 
     // Get product and market data
-    const { data: productData } = await supabase
+    const { data: productData } = await getAdminClient()
       .from('products')
       .select(`
         *,
@@ -305,7 +305,7 @@ class BackgroundProcessor {
 
     // Save listings
     for (const listing of listings) {
-      await supabase
+      await getAdminClient()
         .from('product_listings')
         .insert({
           product_id: productId,
@@ -327,7 +327,7 @@ class BackgroundProcessor {
 
     // 2. Then handle publishing (existing logic)
     // Get listings
-    const { data: listings } = await supabase
+    const { data: listings } = await getAdminClient()
       .from('product_listings')
       .select('*')
       .eq('product_id', productId);
@@ -350,7 +350,7 @@ class BackgroundProcessor {
         };
 
         // Update listing with publication result
-        await supabase
+        await getAdminClient()
           .from('product_listings')
           .update(publicationResult)
           .eq('id', listing.id);
@@ -366,7 +366,7 @@ class BackgroundProcessor {
     }
 
     // Set up monitoring (mock)
-    await supabase
+    await getAdminClient()
       .from('product_monitoring')
       .insert({
         product_id: productId,
@@ -386,13 +386,13 @@ class BackgroundProcessor {
     try {
       console.log(`🔍 [SEO] Generating SEO content for ${productId}`);
       
-      // Get product data for SEO generation
-      const { data: productData } = await supabase
+      // Get product data for SEO generation  
+      const { data: productData } = await getAdminClient()
         .from('products')
         .select(`
           *,
           product_analysis_data(*),
-          product_market_data(*)
+          market_research_data(*)
         `)
         .eq('id', productId)
         .single();
@@ -401,7 +401,7 @@ class BackgroundProcessor {
         throw new Error('Product data not found');
       }
 
-      const marketData = productData.product_market_data?.[0];
+      const marketData = productData.market_research_data?.[0];
       const analysisData = productData.product_analysis_data?.[0];
 
       // Build SEO request - using the correct interface structure
@@ -447,7 +447,7 @@ class BackgroundProcessor {
       });
 
       // Save SEO data to database
-      const { error: seoError } = await supabase
+      const { error: seoError } = await getAdminClient()
         .from('seo_analysis_data')
         .upsert({
           product_id: productId,
@@ -470,13 +470,13 @@ class BackgroundProcessor {
       }
 
       // Also update main products table with SEO fields
-      const { error: productError } = await supabase
+      const { error: productError } = await getAdminClient()
         .from('products')
         .update({
           seo_title: seoData.title,
           meta_description: seoData.metaDescription,
           url_slug: seoData.slug,
-          keywords: seoData.keywords || {},
+          keywords: seoData.keywords || [],
           product_description: seoData.productDescription,
           updated_at: new Date().toISOString()
         })
@@ -506,9 +506,9 @@ class BackgroundProcessor {
     try {
       console.log(`📦 [LISTINGS] Creating sample listings for ${productId}`);
       
-      const { data: productData } = await supabase
+      const { data: productData } = await getAdminClient()
         .from('products')
-        .select('name, brand, seo_title, product_description, product_market_data(*)')
+        .select('name, brand, seo_title, product_description, market_research_data(*)')
         .eq('id', productId)
         .single();
 
@@ -516,7 +516,7 @@ class BackgroundProcessor {
         throw new Error('Product data not found');
       }
 
-      const marketData = productData.product_market_data?.[0];
+      const marketData = productData.market_research_data?.[0];
       const basePrice = marketData?.average_market_price || 100;
       const title = productData.seo_title || productData.name || 'Product';
       const description = productData.product_description || `High-quality ${productData.name || 'product'} in excellent condition.`;
@@ -546,7 +546,7 @@ class BackgroundProcessor {
         }
       ];
 
-      const { error } = await supabase
+      const { error } = await getAdminClient()
         .from('product_listings')
         .insert(sampleListings);
 
@@ -579,7 +579,7 @@ class BackgroundProcessor {
       updateData.progress_percentage = 0;
     }
 
-    await supabase
+    await getAdminClient()
       .from('pipeline_phases')
       .update(updateData)
       .eq('product_id', productId)
@@ -590,7 +590,7 @@ class BackgroundProcessor {
    * Complete a phase
    */
   private async completePhase(productId: string, phase: number): Promise<void> {
-    await supabase
+    await getAdminClient()
       .from('pipeline_phases')
       .update({
         status: 'completed',
@@ -607,7 +607,7 @@ class BackgroundProcessor {
    * Complete product processing
    */
   private async completeProduct(productId: string): Promise<void> {
-    await supabase
+    await getAdminClient()
       .from('products')
       .update({
         status: 'completed',
@@ -658,7 +658,7 @@ class BackgroundProcessor {
    */
   private async handleJobError(job: QueuedProduct, errorMessage: string): Promise<void> {
     // Update phase status
-    await supabase
+    await getAdminClient()
       .from('pipeline_phases')
       .update({
         status: 'failed',
@@ -679,7 +679,7 @@ class BackgroundProcessor {
       }, Math.pow(2, job.retryCount) * 1000); // Exponential backoff
     } else {
       // Mark for manual review
-      await supabase
+      await getAdminClient()
         .from('products')
         .update({
           status: 'error',
@@ -704,7 +704,7 @@ class BackgroundProcessor {
     action: string
   ): Promise<void> {
     try {
-      await supabase
+      await getAdminClient()
         .from('pipeline_logs')
         .insert({
           product_id: productId,
@@ -747,7 +747,7 @@ class BackgroundProcessor {
 
     for (const productId of this.processing) {
       // Check if any phase has been running too long
-      const { data: phases } = await supabase
+      const { data: phases } = await getAdminClient()
         .from('pipeline_phases')
         .select('*')
         .eq('product_id', productId)
