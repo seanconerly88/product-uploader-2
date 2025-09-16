@@ -995,10 +995,7 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
 
       const seoInsertResult = await supabase
         .from('seo_analysis_data')
-        .upsert(seoAnalysisData, { 
-          onConflict: 'product_id',
-          ignoreDuplicates: false 
-        });
+        .upsert(seoAnalysisData);
 
       if (seoInsertResult.error) {
         console.error('❌ [UPLOAD] SEO analysis data insertion failed:', seoInsertResult.error);
