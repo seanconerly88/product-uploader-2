@@ -698,50 +698,24 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
         console.log('🔍 [UPLOAD] Raw features from AI:', features);
         
         if (Array.isArray(features) && features.length > 0) {
-          // Filter out generic/fallback features and only keep specific ones
+          // Filter out only truly generic/fallback features and keep all specific ones
           const specificFeatures = features.filter(feature => {
             if (!feature || typeof feature !== 'string') return false;
             
             const genericTerms = [
+              'Electronic device functionality', 'Power management system', 'User interface controls',
+              'Built-in safety features', 'Standard connectivity options',
               'Feature detection pending', 'Features will be detected', 'tune AI prompt',
-              'Electronic functionality', 'User interface', 'Quality construction',
-              'High quality', 'Easy to use', 'product - tune', 'Great performance',
-              'Premium design', 'Advanced technology', 'Innovative features',
-              'Cutting-edge', 'State-of-the-art', 'Superior quality'
+              'Great performance', 'Premium design', 'Advanced technology'
             ];
             
-            // Check if feature contains any generic terms
-            if (genericTerms.some(term => feature.toLowerCase().includes(term.toLowerCase()))) {
+            // Check if feature is exactly a generic term
+            if (genericTerms.some(term => feature.toLowerCase().trim() === term.toLowerCase().trim())) {
               return false;
             }
             
-                         // Require features to be descriptive (>10 chars) - made less strict
-             if (feature.length < 10) return false;
-            
-            // Look for technical indicators that suggest real features
-            const technicalIndicators = [
-              'MP', 'GB', 'TB', 'GHz', 'MHz', 'inch', 'mAh', 'W', 'Hz', 'USB', 'WiFi', 
-              'Bluetooth', 'chip', 'processor', 'camera', 'display', 'battery', 'storage',
-              'RAM', 'core', 'pixel', 'zoom', 'charging', 'wireless', 'connector'
-            ];
-            
-            if (technicalIndicators.some(indicator => 
-              feature.toLowerCase().includes(indicator.toLowerCase())
-            )) {
-              return true;
-            }
-            
-                         // If it has numbers and technical words, it's probably specific
-             if (/\d/.test(feature) && feature.split(' ').length >= 3) {
-               return true;
-             }
-             
-             // Accept features that are descriptive enough even without technical terms
-             if (feature.length > 20 && feature.split(' ').length >= 4) {
-               return true;
-             }
-             
-             return false;
+            // Keep all features that are descriptive (>5 chars) and not generic
+            return feature.length > 5;
           });
           
                      console.log('🔍 [UPLOAD] Filtered features result:', {
