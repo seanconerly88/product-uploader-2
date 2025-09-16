@@ -345,10 +345,10 @@ private async processPhase4(job: BackgroundJob) {
   }
 
   try {
-    // 1. Save to dedicated SEO analysis table
+    // 1. Save to dedicated SEO analysis table using UPSERT (handles insert/update automatically)
     const { data: seoRecord, error: seoError } = await this.supabase
       .from('seo_analysis_data')
-      .insert({
+      .upsert({
         product_id: product_id,
         seo_title: seoData.seoTitle,
         meta_description: seoData.metaDescription,
@@ -370,47 +370,18 @@ private async processPhase4(job: BackgroundJob) {
         twitter_description: seoData.twitterDescription,
         target_keywords: seoData.targetKeywords,
         competitor_analysis: seoData.competitorAnalysis,
-        search_volume_data: seoData.searchVolumeData
+        search_volume_data: seoData.searchVolumeData,
+        updated_at: new Date().toISOString()
+      }, { 
+        onConflict: 'product_id',
+        ignoreDuplicates: false 
       })
       .select()
       .single()
 
     if (seoError) {
-      // If insert fails due to conflict, try update instead
-      if (seoError.code === '23505') { // Unique constraint violation
-        console.log(`🔄 [PHASE-4] SEO record exists, updating for ${product_id}`)
-        const { error: updateError } = await this.supabase
-          .from('seo_analysis_data')
-          .update({
-            seo_title: seoData.seoTitle,
-            meta_description: seoData.metaDescription,
-            url_slug: seoData.urlSlug,
-            keywords: seoData.keywords,
-            tags: seoData.tags,
-            seo_score: seoData.seoScore,
-            keyword_density: seoData.keywordDensity,
-            readability_score: seoData.readabilityScore,
-            optimized_title: seoData.optimizedTitle,
-            optimized_description: seoData.optimizedDescription,
-            content_suggestions: seoData.contentSuggestions,
-            canonical_url: seoData.canonicalUrl,
-            robots_meta: seoData.robotsMeta,
-            schema_markup: seoData.schemaMarkup,
-            og_title: seoData.ogTitle,
-            og_description: seoData.ogDescription,
-            twitter_title: seoData.twitterTitle,
-            twitter_description: seoData.twitterDescription,
-            target_keywords: seoData.targetKeywords,
-            competitor_analysis: seoData.competitorAnalysis,
-            search_volume_data: seoData.searchVolumeData,
-            updated_at: new Date().toISOString()
-          })
-          .eq('product_id', product_id)
-
-        if (updateError) throw updateError
-      } else {
-        throw seoError
-      }
+      console.error('❌ [PHASE-4] Failed to save SEO data:', seoError)
+      throw seoError
     }
 
     console.log(`✅ [PHASE-4] SEO data saved to seo_analysis_data table for ${product_id}`)
