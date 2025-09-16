@@ -138,10 +138,10 @@ export async function GET(request: NextRequest) {
         key_features_count: product.key_features_count,
         has_technical_specs: product.has_technical_specs,
         
-        // SEO DATA - Use products table fields (seo enrichment table is empty)
-        seo_title: product.seo_title,
-        meta_description: product.meta_description,
-        seo_keywords: product.keywords,
+        // SEO DATA - Prioritize seo_analysis_data table, fallback to products table
+        seo_title: seoEnrichment?.seo_title || product.seo_title,
+        meta_description: seoEnrichment?.meta_description || product.meta_description,
+        seo_keywords: seoEnrichment?.keywords || product.keywords,
         seo_score: seoEnrichment?.seo_score,
         
         platforms: getPlatformsFromProduct(product),
