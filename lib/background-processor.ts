@@ -1,5 +1,7 @@
 // lib/background-processor.ts
 import { supabase } from '@/lib/supabase/client';
+import { claudeService } from '@/lib/ai-services';
+import { SEORequest } from '@/lib/types';
 // createClient import removed as it's not used
 
 interface QueuedProduct {
@@ -315,11 +317,15 @@ class BackgroundProcessor {
   }
 
   /**
-   * Process Phase 4: Publication & Monitoring
+   * Process Phase 4: SEO Generation & Publication
    */
   private async processPhase4(productId: string): Promise<void> {
-    console.log(`🚀 [PHASE-4] Publishing listings for ${productId}`);
+    console.log(`🚀 [PHASE-4] Starting SEO generation and publishing for ${productId}`);
 
+    // 1. First generate SEO content with Claude
+    await this.generateSEOContent(productId);
+
+    // 2. Then handle publishing (existing logic)
     // Get listings
     const { data: listings } = await supabase
       .from('product_listings')
@@ -327,34 +333,36 @@ class BackgroundProcessor {
       .eq('product_id', productId);
 
     if (!listings || listings.length === 0) {
-      throw new Error('No listings found for publication');
-    }
+      console.log(`⚠️ [PHASE-4] No listings found for ${productId}, creating sample listings`);
+      // Create sample listings if none exist
+      await this.createSampleListings(productId);
+    } else {
+      // Simulate publishing to each platform
+      for (const listing of listings) {
+        await this.simulateAsyncWork(1000);
 
-    // Simulate publishing to each platform
-    for (const listing of listings) {
-      await this.simulateAsyncWork(1000);
+        // Mock publication result
+        const publicationResult = {
+          status: Math.random() > 0.1 ? 'published' : 'failed',
+          external_listing_id: `${listing.platform}_${Date.now()}`,
+          published_url: `https://${listing.platform}.com/listing/${Date.now()}`,
+          published_at: new Date().toISOString()
+        };
 
-      // Mock publication result
-      const publicationResult = {
-        status: Math.random() > 0.1 ? 'published' : 'failed',
-        external_listing_id: `${listing.platform}_${Date.now()}`,
-        published_url: `https://${listing.platform}.com/listing/${Date.now()}`,
-        published_at: new Date().toISOString()
-      };
+        // Update listing with publication result
+        await supabase
+          .from('product_listings')
+          .update(publicationResult)
+          .eq('id', listing.id);
 
-      // Update listing with publication result
-      await supabase
-        .from('product_listings')
-        .update(publicationResult)
-        .eq('id', listing.id);
-
-      await this.logPipelineEvent(
-        productId, 
-        4, 
-        publicationResult.status === 'published' ? 'info' : 'warn',
-        `${listing.platform} listing ${publicationResult.status}`,
-        'publish_listing'
-      );
+        await this.logPipelineEvent(
+          productId, 
+          4, 
+          publicationResult.status === 'published' ? 'info' : 'warn',
+          `${listing.platform} listing ${publicationResult.status}`,
+          'publish_listing'
+        );
+      }
     }
 
     // Set up monitoring (mock)
@@ -368,7 +376,193 @@ class BackgroundProcessor {
         competitor_tracking_enabled: true
       });
 
-    await this.logPipelineEvent(productId, 4, 'info', 'Monitoring setup completed', 'monitoring_enabled');
+    await this.logPipelineEvent(productId, 4, 'info', 'SEO generation and monitoring setup completed', 'monitoring_enabled');
+  }
+
+  /**
+   * Generate SEO content with Claude and save to database
+   */
+  private async generateSEOContent(productId: string): Promise<void> {
+    try {
+      console.log(`🔍 [SEO] Generating SEO content for ${productId}`);
+      
+      // Get product data for SEO generation
+      const { data: productData } = await supabase
+        .from('products')
+        .select(`
+          *,
+          product_analysis_data(*),
+          product_market_data(*)
+        `)
+        .eq('id', productId)
+        .single();
+
+      if (!productData) {
+        throw new Error('Product data not found');
+      }
+
+      const marketData = productData.product_market_data?.[0];
+      const analysisData = productData.product_analysis_data?.[0];
+
+      // Build SEO request - using the correct interface structure
+      const seoRequest: SEORequest = {
+        productModel: productData.name || 'Unknown Product',
+        specifications: {
+          brand: productData.brand || marketData?.brand || 'Unknown',
+          model: productData.model || 'Unknown',
+          category: productData.category || 'Electronics',
+          yearReleased: marketData?.year?.toString() || '2020',
+          dimensions: {
+            length: marketData?.dimensions || '12 inches',
+            width: '8 inches',
+            height: '6 inches',
+            weight: marketData?.weight || '2 lbs'
+          },
+          keyFeatures: productData.key_features || [],
+          technicalSpecs: productData.technical_specs || {},
+          modelVariations: [],
+          description: productData.product_description || `High-quality ${productData.name || 'product'}`
+        },
+        msrpData: {
+          currentSellingPrice: marketData?.average_market_price || 100,
+          originalMSRP: (marketData?.average_market_price || 100) * 1.5,
+          priceTrend: 'stable',
+          currency: 'USD',
+          lastUpdated: new Date().toISOString(),
+          sources: ['marketplace_research']
+        },
+        condition: analysisData?.condition || 'Good',
+        finalPrice: marketData?.average_market_price || 100
+      };
+
+      console.log(`🔍 [SEO] Calling Claude for SEO generation:`, seoRequest.productModel);
+      
+      // Call Claude for SEO generation
+      const seoData = await claudeService.generateSEOContent(seoRequest);
+      
+      console.log(`✅ [SEO] Claude generated SEO content:`, { 
+        title: seoData.title,
+        descLength: seoData.productDescription?.length || 0,
+        keywordCount: seoData.keywords?.length || 0
+      });
+
+      // Save SEO data to database
+      const { error: seoError } = await supabase
+        .from('seo_analysis_data')
+        .upsert({
+          product_id: productId,
+          seo_title: seoData.title,
+          url_slug: seoData.slug,
+          meta_description: seoData.metaDescription,
+          keywords: seoData.keywords || [],
+          tags: seoData.tags || [],
+          product_description: seoData.productDescription,
+          long_tail_keywords: seoData.longTailKeywords || [],
+          bullet_points: seoData.bulletPoints || [],
+          schema_markup: seoData.schemaMarkup || {},
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'product_id' });
+
+      if (seoError) {
+        console.error('❌ [SEO] Failed to save SEO data:', seoError);
+        throw new Error(`SEO data save failed: ${seoError.message}`);
+      }
+
+      // Also update main products table with SEO fields
+      const { error: productError } = await supabase
+        .from('products')
+        .update({
+          seo_title: seoData.title,
+          meta_description: seoData.metaDescription,
+          url_slug: seoData.slug,
+          keywords: seoData.keywords || {},
+          product_description: seoData.productDescription,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', productId);
+
+      if (productError) {
+        console.error('❌ [SEO] Failed to update product with SEO data:', productError);
+        throw new Error(`Product update failed: ${productError.message}`);
+      }
+
+      console.log(`✅ [SEO] SEO content saved successfully for ${productId}`);
+      
+      await this.logPipelineEvent(productId, 4, 'info', 'Claude SEO content generated and saved', 'seo_generated');
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown SEO generation error';
+      console.error(`❌ [SEO] Error generating SEO content for ${productId}:`, errorMessage);
+      await this.logPipelineEvent(productId, 4, 'error', `SEO generation failed: ${errorMessage}`, 'seo_error');
+      throw error;
+    }
+  }
+
+  /**
+   * Create sample listings if none exist
+   */
+  private async createSampleListings(productId: string): Promise<void> {
+    try {
+      console.log(`📦 [LISTINGS] Creating sample listings for ${productId}`);
+      
+      const { data: productData } = await supabase
+        .from('products')
+        .select('name, brand, seo_title, product_description, product_market_data(*)')
+        .eq('id', productId)
+        .single();
+
+      if (!productData) {
+        throw new Error('Product data not found');
+      }
+
+      const marketData = productData.product_market_data?.[0];
+      const basePrice = marketData?.average_market_price || 100;
+      const title = productData.seo_title || productData.name || 'Product';
+      const description = productData.product_description || `High-quality ${productData.name || 'product'} in excellent condition.`;
+
+      const sampleListings = [
+        {
+          product_id: productId,
+          platform: 'ebay',
+          title: title,
+          description: description,
+          price: basePrice,
+          category: 'Electronics',
+          shipping_cost: 15,
+          handling_days: 3,
+          status: 'draft'
+        },
+        {
+          product_id: productId,
+          platform: 'amazon',
+          title: title,
+          description: description,
+          price: Math.round(basePrice * 1.1),
+          category: 'Electronics & Accessories',
+          shipping_cost: 0,
+          handling_days: 2,
+          status: 'draft'
+        }
+      ];
+
+      const { error } = await supabase
+        .from('product_listings')
+        .insert(sampleListings);
+
+      if (error) {
+        console.error('❌ [LISTINGS] Failed to create sample listings:', error);
+        throw new Error(`Sample listings creation failed: ${error.message}`);
+      }
+
+      console.log(`✅ [LISTINGS] Created ${sampleListings.length} sample listings for ${productId}`);
+      await this.logPipelineEvent(productId, 4, 'info', `Created ${sampleListings.length} sample listings`, 'listings_created');
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown listings creation error';
+      console.error(`❌ [LISTINGS] Error creating sample listings for ${productId}:`, errorMessage);
+      throw error;
+    }
   }
 
   /**
