@@ -857,8 +857,9 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
       short_description: `${productName} - Good condition, fully functional`
     }
 
-    // Only update description if it's empty or generic
-    if (!currentProduct?.description || currentProduct.description.includes('Unknown')) {
+    // Only update description if it's empty or generic (but preserve AI-enriched descriptions)
+    if (!currentProduct?.description || 
+        (currentProduct.description.includes('Unknown') && !currentProduct.description.includes('AI processing'))) {
       pricingUpdate.description = `${productName} in good condition. Thoroughly tested and verified for quality.`;
     }
 
