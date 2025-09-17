@@ -182,76 +182,104 @@ function MarketResearch({ product }: { product: Product }) {
   );
 }
 
+function EditableDescription({ product, onUpdate }: { product: Product; onUpdate: () => void }) {
+  const [description, setDescription] = useState(product.description || '');
+  const [isEditing, setIsEditing] = useState(false);
+
+  const updateDescription = async () => {
+    const { error } = await supabase
+      .from('products')
+      .update({ description })
+      .eq('id', product.id);
+
+    if (!error) {
+      onUpdate();
+      setIsEditing(false);
+    }
+  };
+
+  if (isEditing) {
+    return (
+      <div className="space-y-2">
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-24 resize-none"
+          placeholder="Enter product description..."
+        />
+        <div className="flex gap-2">
+          <button
+            onClick={updateDescription}
+            className="px-3 py-1 text-xs bg-green-600 hover:bg-green-500 text-white rounded-md transition"
+          >
+            Save
+          </button>
+          <button
+            onClick={() => {
+              setDescription(product.description || '');
+              setIsEditing(false);
+            }}
+            className="px-3 py-1 text-xs bg-neutral-600 hover:bg-neutral-500 text-white rounded-md transition"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div onClick={() => setIsEditing(true)} className="cursor-pointer hover:bg-neutral-800/30 p-2 rounded transition">
+      <div className="text-sm text-neutral-100">
+        {description || <span className="opacity-60 italic">Click to add description...</span>}
+      </div>
+    </div>
+  );
+}
+
 function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: () => void }) {
-  const [generating, setGenerating] = useState(false);
+  const [seoTitle, setSeoTitle] = useState(product.seo_title || '');
+  const [metaDescription, setMetaDescription] = useState(product.meta_description || '');
   
-  // Use SEO data directly from the API response
   const seoData = {
     seo_title: product.seo_title,
     meta_description: product.meta_description,
     url_slug: product.url_slug,
     keywords: product.seo_keywords || product.keywords,
-    tags: product.keywords // Using keywords as tags for now
+    tags: product.keywords
   };
   
-  // Check if we have any SEO data
   const hasSeoData = seoData.seo_title || seoData.meta_description || seoData.url_slug || (seoData.keywords && seoData.keywords.length > 0);
 
-  const generateSEO = async () => {
-    setGenerating(true);
-    try {
-      // Use marketplace data from API response instead of separate query
-      const response = await fetch('/api/seo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          productId: product.id,
-          productModel: product.model,
-          productName: product.name,
-          brand: product.brand,
-          condition: product.item_condition || 'Good',
-          description: product.description,
-          keyFeatures: product.key_features || [],
-          marketplaceData: {
-            amazonPrice: product.amazon_price,
-            ebayPrice: product.ebay_price,
-            msrp: product.msrp,
-          }
-        })
-      });
+  const updateSEOField = async (field: 'seo_title' | 'meta_description', value: string) => {
+    const { error } = await supabase
+      .from('products')
+      .update({ [field]: value })
+      .eq('id', product.id);
 
-      const result = await response.json();
-      if (result.data) {
-        // SEO data will be refreshed through the API after generation
-        onGenerate();
-      }
-    } catch (error) {
-      console.error('SEO generation failed:', error);
+    if (!error) {
+      onGenerate();
     }
-    setGenerating(false);
   };
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <SectionTitle>SEO Analysis</SectionTitle>
-        <button
-          onClick={generateSEO}
-          disabled={generating}
-          className="px-3 py-1 text-xs bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white rounded-md transition"
-        >
-          {generating ? 'Generating...' : hasSeoData ? 'Regenerate' : 'Generate'}
-        </button>
       </div>
       
       {hasSeoData ? (
         <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 space-y-3">
           <div>
             <label className="text-xs text-neutral-400 uppercase tracking-wide">SEO Title</label>
-            <div className="text-sm text-neutral-100 bg-neutral-800/50 p-2 rounded mt-1">
-              {seoData.seo_title}
-            </div>
-            <div className="text-xs text-neutral-400 mt-1">{seoData.seo_title?.length || 0}/60</div>
+            <textarea
+              value={seoTitle}
+              onChange={(e) => setSeoTitle(e.target.value)}
+              onBlur={() => updateSEOField('seo_title', seoTitle)}
+              className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-16 resize-none"
+              placeholder="Enter SEO title..."
+            />
+            <div className="text-xs text-neutral-400 mt-1">{seoTitle?.length || 0}/60</div>
           </div>
           
           <div>
@@ -263,10 +291,14 @@ function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: ()
           
           <div>
             <label className="text-xs text-neutral-400 uppercase tracking-wide">Meta Description</label>
-            <div className="text-sm text-neutral-100 bg-neutral-800/50 p-2 rounded mt-1">
-              {seoData.meta_description}
-            </div>
-            <div className="text-xs text-neutral-400 mt-1">{seoData.meta_description?.length || 0}/160</div>
+            <textarea
+              value={metaDescription}
+              onChange={(e) => setMetaDescription(e.target.value)}
+              onBlur={() => updateSEOField('meta_description', metaDescription)}
+              className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-20 resize-none"
+              placeholder="Enter meta description..."
+            />
+            <div className="text-xs text-neutral-400 mt-1">{metaDescription?.length || 0}/160</div>
           </div>
           
           <div>
@@ -381,7 +413,7 @@ function ImageStrip({ images }: { images: ProductImage[] }) {
   );
 }
 
-function ExpandedResults({ product, onUpdate }: { product: Product; onUpdate: () => void }) {
+function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { product: Product; onUpdate: () => void; onPublish: (productId: string) => Promise<void>; onRetryProcessing: (productId: string) => Promise<void>; }) {
   const [images, setImages] = useState<ProductImage[]>([]);
   const [loadingImages, setLoadingImages] = useState<boolean>(false);
   const [condition, setCondition] = useState(product.item_condition || 'Good');
@@ -489,8 +521,8 @@ function ExpandedResults({ product, onUpdate }: { product: Product; onUpdate: ()
 
           <div className="space-y-2">
             <SectionTitle>Description</SectionTitle>
-            <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 text-sm text-neutral-100">
-              {product.description || <span className="opacity-60">—</span>}
+            <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4">
+              <EditableDescription product={product} onUpdate={onUpdate} />
             </div>
           </div>
 
@@ -525,13 +557,20 @@ function ExpandedResults({ product, onUpdate }: { product: Product; onUpdate: ()
 
           <div className="space-y-2">
             <SectionTitle>Publish</SectionTitle>
-            <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4">
+            <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 space-y-3">
               <button
                 type="button"
                 className="w-full px-4 py-2 rounded-md bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition"
-                onClick={() => alert("Publishing to WooCommerce - Feature coming soon!")}
+                onClick={() => onPublish(product.id)}
               >
                 Publish to WooCommerce
+              </button>
+              <button
+                type="button"
+                className="w-full px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-500 text-white text-sm font-medium transition"
+                onClick={() => onRetryProcessing(product.id)}
+              >
+                Retry Processing
               </button>
             </div>
           </div>
@@ -603,6 +642,56 @@ export default function Dashboard() {
     setIsPublishing(false);
     
     // User stays on Processing tab
+  };
+
+  // Individual product publish function
+  const publishSingleProduct = async (productId: string) => {
+    const product = processingProducts.find(p => p.id === productId);
+    if (!product) return;
+    
+    setIsPublishing(true);
+    
+    // Simulate 5 second publishing process
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    
+    // Move the product to published
+    const publishedWithDate = {
+      ...product,
+      publishedAt: new Date().toISOString()
+    };
+    
+    setPublishedProducts(prev => [...prev, publishedWithDate]);
+    setIsPublishing(false);
+  };
+
+  // Retry processing function
+  const retryProcessing = async (productId: string) => {
+    try {
+      // Reset product status to restart processing
+      const { error } = await supabase
+        .from('products')
+        .update({ 
+          status: 'uploaded',
+          current_phase: 1,
+          progress: 0,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', productId);
+
+      if (!error) {
+        // Trigger the processing pipeline by calling the upload API
+        const response = await fetch(`/api/products/${productId}/retry`, {
+          method: 'POST'
+        });
+        
+        if (response.ok) {
+          // Refresh products to show the new status
+          refreshProduct();
+        }
+      }
+    } catch (error) {
+      console.error('Failed to retry processing:', error);
+    }
   };
 
   if (loading) {
@@ -920,7 +1009,12 @@ export default function Dashboard() {
                   )}
 
                   {expanded[product.id] && isCompleted && (
-                    <ExpandedResults product={product} onUpdate={refreshProduct} />
+                    <ExpandedResults 
+                      product={product} 
+                      onUpdate={refreshProduct} 
+                      onPublish={publishSingleProduct}
+                      onRetryProcessing={retryProcessing}
+                    />
                   )}
                 </div>
               );
