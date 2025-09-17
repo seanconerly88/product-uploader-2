@@ -544,11 +544,65 @@ function ExpandedResults({ product, onUpdate }: { product: Product; onUpdate: ()
 export default function Dashboard() {
   const { products: realtimeProducts, loading } = useProducts();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  
+  // New state for tab management
+  const [activeTab, setActiveTab] = useState<'processing' | 'published'>('processing');
+  const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set());
+  const [publishedProducts, setPublishedProducts] = useState<Array<Product & { publishedAt: string }>>([]);
+  const [isPublishing, setIsPublishing] = useState(false);
 
   const products = realtimeProducts as Product[];
+  
+  // Filter products: processing = not published, published = moved to published state
+  const processingProducts = products.filter(p => !publishedProducts.some(pub => pub.id === p.id));
+  const currentProducts = activeTab === 'processing' ? processingProducts : publishedProducts;
 
   const refreshProduct = async () => {
     // Refresh products is handled by the useProducts hook
+  };
+
+  // Selection handlers
+  const toggleProductSelection = (productId: string) => {
+    setSelectedProducts(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(productId)) {
+        newSet.delete(productId);
+      } else {
+        newSet.add(productId);
+      }
+      return newSet;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedProducts.size === processingProducts.length) {
+      setSelectedProducts(new Set());
+    } else {
+      setSelectedProducts(new Set(processingProducts.map(p => p.id)));
+    }
+  };
+
+  // Publishing simulation
+  const publishToWooCommerce = async () => {
+    if (selectedProducts.size === 0) return;
+    
+    setIsPublishing(true);
+    
+    // Simulate 5 second publishing process
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    
+    // Move selected products to published
+    const productsToPublish = processingProducts.filter(p => selectedProducts.has(p.id));
+    const publishedWithDate = productsToPublish.map(p => ({
+      ...p,
+      publishedAt: new Date().toISOString()
+    }));
+    
+    setPublishedProducts(prev => [...prev, ...publishedWithDate]);
+    setSelectedProducts(new Set());
+    setIsPublishing(false);
+    
+    // User stays on Processing tab
   };
 
   if (loading) {
@@ -584,14 +638,63 @@ export default function Dashboard() {
             </p>
           </div>
 
-          {!products.length && (
+          {/* Tabs */}
+          <div className="border-b border-neutral-700">
+            <nav className="-mb-px flex space-x-8">
+              <button
+                onClick={() => setActiveTab('processing')}
+                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'processing'
+                    ? 'border-blue-500 text-blue-400'
+                    : 'border-transparent text-neutral-400 hover:text-neutral-300 hover:border-neutral-300'
+                }`}
+              >
+                Processing ({processingProducts.length})
+              </button>
+              <button
+                onClick={() => setActiveTab('published')}
+                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'published'
+                    ? 'border-blue-500 text-blue-400'
+                    : 'border-transparent text-neutral-400 hover:text-neutral-300 hover:border-neutral-300'
+                }`}
+              >
+                Published ({publishedProducts.length})
+              </button>
+            </nav>
+          </div>
+
+          {/* Processing Tab Action Buttons */}
+          {activeTab === 'processing' && processingProducts.length > 0 && (
+            <div className="flex items-center gap-3">
+              <button
+                onClick={toggleSelectAll}
+                className="px-3 py-2 text-sm bg-neutral-700 hover:bg-neutral-600 text-neutral-200 rounded-md transition"
+              >
+                {selectedProducts.size === processingProducts.length ? 'Uncheck All' : 'Check All'}
+              </button>
+              <button
+                onClick={publishToWooCommerce}
+                disabled={selectedProducts.size === 0 || isPublishing}
+                className="px-4 py-2 text-sm bg-violet-600 hover:bg-violet-500 disabled:bg-neutral-600 disabled:cursor-not-allowed text-white rounded-md transition"
+              >
+                {isPublishing ? 'Publishing...' : `Publish to WooCommerce (${selectedProducts.size})`}
+              </button>
+            </div>
+          )}
+
+          {!currentProducts.length && (
             <div className="text-center py-12">
-              <p className="text-neutral-400">No products yet. Upload some images to get started!</p>
+              <p className="text-neutral-400">
+                {activeTab === 'processing' 
+                  ? "No products in processing. Upload some images to get started!" 
+                  : "No published products yet. Select products from Processing tab and publish them."}
+              </p>
             </div>
           )}
 
           <div className="space-y-4">
-            {products.map((product) => {
+            {activeTab === 'processing' && currentProducts.map((product) => {
               const isCompleted = product.status?.toLowerCase() === "completed";
               const isProcessing = product.status && !['completed', 'error'].includes(product.status);
               
@@ -621,9 +724,19 @@ export default function Dashboard() {
               })();
 
               return (
-                <div key={product.id} className="rounded-xl ring-1 ring-neutral-700/50 bg-gradient-to-br from-neutral-900/80 to-neutral-950/90 shadow-lg overflow-hidden">
+                <div key={product.id} className="rounded-xl ring-1 ring-neutral-700/50 bg-gradient-to-br from-neutral-900/80 to-neutral-950/90 shadow-lg overflow-hidden relative">
+                  {/* Checkbox for Processing tab */}
+                  <div className="absolute top-4 left-4 z-10">
+                    <input
+                      type="checkbox"
+                      checked={selectedProducts.has(product.id)}
+                      onChange={() => toggleProductSelection(product.id)}
+                      onClick={(e) => e.stopPropagation()}
+                      className="w-4 h-4 text-violet-600 bg-neutral-700 border-neutral-600 rounded focus:ring-violet-500 focus:ring-2"
+                    />
+                  </div>
                   <div 
-                    className={`flex items-start justify-between gap-4 px-6 py-4 bg-neutral-800/30 ${isCompleted ? 'cursor-pointer hover:bg-neutral-800/50 transition-colors' : ''}`}
+                    className={`flex items-start justify-between gap-4 px-6 py-4 bg-neutral-800/30 pl-12 ${isCompleted ? 'cursor-pointer hover:bg-neutral-800/50 transition-colors' : ''}`}
                     onClick={() => {
                       if (isCompleted) {
                         setExpanded(prev => ({ ...prev, [product.id]: !prev[product.id] }));
@@ -812,6 +925,67 @@ export default function Dashboard() {
                 </div>
               );
             })}
+            
+            {/* Published Tab - Simplified Cards */}
+            {activeTab === 'published' && publishedProducts.map((product) => (
+              <div key={product.id} className="rounded-xl ring-1 ring-neutral-700/50 bg-gradient-to-br from-neutral-900/80 to-neutral-950/90 shadow-lg overflow-hidden">
+                <div className="flex items-start justify-between gap-4 px-6 py-4 bg-neutral-800/30">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="text-lg font-semibold truncate text-neutral-100">
+                        {product.name || "Untitled product"}
+                      </h3>
+                      <Badge tone="completed">Published</Badge>
+                    </div>
+                    
+                    <div className="text-sm text-neutral-400 mb-3">
+                      Published on {new Date(product.publishedAt).toLocaleDateString()} at {new Date(product.publishedAt).toLocaleTimeString()}
+                    </div>
+                    
+                    {/* Competitive Price */}
+                    {product.competitive_price && (
+                      <div className="mb-3">
+                        <span className="text-neutral-400 text-sm">Competitive Price: </span>
+                        <span className="text-neutral-100 font-medium">${Number(product.competitive_price).toFixed(2)}</span>
+                      </div>
+                    )}
+                    
+                    {/* Key Specs */}
+                    {product.technical_specs && (() => {
+                      try {
+                        const specs = typeof product.technical_specs === 'string' ? JSON.parse(product.technical_specs) : product.technical_specs;
+                        const keySpecs = Object.entries(specs || {}).slice(0, 3);
+                        
+                        if (keySpecs.length > 0) {
+                          return (
+                            <div className="text-sm">
+                              <span className="text-neutral-400">Key Specs: </span>
+                              <span className="text-neutral-200">
+                                {keySpecs.map(([key, value]) => `${key}: ${value}`).join(", ")}
+                                {Object.keys(specs || {}).length > 3 && ` (+${Object.keys(specs).length - 3} more)`}
+                              </span>
+                            </div>
+                          );
+                        }
+                      } catch (error) {
+                        console.warn('Failed to parse technical specs:', error);
+                      }
+                      return null;
+                    })()}
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    {product.thumbnailUrl && (
+                      <img 
+                        src={product.thumbnailUrl} 
+                        alt="Product" 
+                        className="w-16 h-16 object-cover rounded-md bg-neutral-900"
+                      />
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
