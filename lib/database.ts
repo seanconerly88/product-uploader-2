@@ -141,12 +141,16 @@ export async function executePhase2MarketResearch(productId: string): Promise<vo
       .from('market_research_data')
       .insert({
         product_id: productId,
-        amazon_price: enrichData.msrp?.currentPrice || 0,
-        amazon_link: enrichData.msrp?.sourceUrl || '',
-        ebay_price: enrichData.competitive?.ebayPrice || 0,
-        ebay_link: enrichData.competitive?.ebayUrl || '',
-        msrp: enrichData.msrp?.msrp || 0,
-        competitive_price: enrichData.competitive?.averageMarketPrice || 0,
+        // ✅ FIX: Amazon price from competitive analysis, NOT MSRP service
+        amazon_price: enrichData.competitive?.platforms?.amazon?.averagePrice || 0,
+        amazon_link: enrichData.competitive?.platforms?.amazon?.searchResultsUrl || '',
+        // ✅ FIX: eBay price from competitive analysis  
+        ebay_price: enrichData.competitive?.platforms?.ebay?.averagePrice || 0,
+        ebay_link: enrichData.competitive?.platforms?.ebay?.searchResultsUrl || '',
+        // ✅ FIX: MSRP from original manufacturer price, NOT marketplace price
+        msrp: enrichData.msrp?.originalMSRP || 0,
+        // ✅ FIX: Remove competitive_price - let calculateRecommendedPrice compute it
+        // competitive_price: removed to prevent direct assignment
         brand: enrichData.msrp?.brand || extractBrandFromModel(analysisData.model)?.[0] || 'Unknown',
         category: enrichData.msrp?.category || analysisData.detected_categories?.[0] || 'General',
         year: enrichData.specifications?.yearReleased || (analysisData.model?.match(/\b(19|20)\d{2}\b/)?.[0]) || null,
