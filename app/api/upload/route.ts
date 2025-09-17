@@ -572,13 +572,13 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
     
     // Extract MSRP and pricing from enrichment data (real AI data)
     // The enrichment data is flattened from streaming responses (msrp, specifications, competitive)
-    const realMSRP = enrichData?.currentSellingPrice || 
-                     enrichData?.originalMSRP || 
+    const realMSRP = enrichData?.originalMSRP || 
+                     enrichData?.currentSellingPrice || 
                      enrichData?.msrp ||
                      enrichData?.price ||
                      null;
-    const realAmazonPrice = enrichData?.currentSellingPrice || null;
-    const realCompetitivePrice = enrichData?.platforms?.ebay?.averagePrice || enrichData?.averageMarketPrice || null;
+    const realAmazonPrice = enrichData?.platforms?.amazon?.averagePrice || null;
+    const realCompetitivePrice = null; // Let calculateRecommendedPrice compute this from all sources
     const realEbayPrice = enrichData?.platforms?.ebay?.averagePrice || null;
     const basePrice = realMSRP || Math.floor(Math.random() * 400) + 150; // Use real MSRP or fallback
     
