@@ -633,9 +633,12 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
       
       // Map to actual columns that exist in market_research_data table
       amazon_price: realAmazonPrice || platformPricingData?.amazon?.price || null,
-      amazon_url: enrichData?.sources?.[0] || platformPricingData?.amazon?.url || null,
+      amazon_url: enrichData?.platforms?.amazon?.directProductUrl || enrichData?.platforms?.amazon?.searchResultsUrl || platformPricingData?.amazon?.url || null,
+      amazon_search_results_url: enrichData?.platforms?.amazon?.searchResultsUrl || null,
       ebay_price: realEbayPrice || platformPricingData?.ebay?.price || null,
-      ebay_url: platformPricingData?.ebay?.url || null,
+      ebay_url: enrichData?.platforms?.ebay?.searchResultsUrl || platformPricingData?.ebay?.url || null,
+      ebay_search_results_url: enrichData?.platforms?.ebay?.searchResultsUrl || null,
+      ebay_sold_listings_url: enrichData?.platforms?.ebay?.soldListingsUrl || null,
       msrp: realMSRP || basePrice,
       competitive_price: realCompetitivePrice || (realMSRP ? realMSRP * 0.75 : basePrice * 0.75),
       brand: enrichedBrand || 'Unknown',
