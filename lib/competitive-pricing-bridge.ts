@@ -17,26 +17,26 @@ export function convertComprehensiveAnalysisToCompetitivePricing(
     // Use the competitive pricing data from the analysis
     competitive_pricing: {
       amazon: {
-        price: analysis.competitive_pricing?.amazon?.price || null,
+        price: analysis.competitive_pricing?.amazon?.price || analysis.platforms?.amazon?.averagePrice || null,
         prime_available: analysis.competitive_pricing?.amazon?.prime_available || null,
         seller_type: analysis.competitive_pricing?.amazon?.seller_type || "",
         rating: analysis.competitive_pricing?.amazon?.rating || null,
         review_count: analysis.competitive_pricing?.amazon?.review_count || null,
-        url: analysis.competitive_pricing?.amazon?.url || "",
-        search_results_url: analysis.competitive_pricing?.amazon?.search_results_url || ""
+        url: analysis.competitive_pricing?.amazon?.url || analysis.platforms?.amazon?.directProductUrl || "",
+        search_results_url: analysis.competitive_pricing?.amazon?.search_results_url || analysis.platforms?.amazon?.searchResultsUrl || ""
       },
       ebay: {
         new_price_range: {
-          min: analysis.competitive_pricing?.ebay?.new_price_range?.min || null,
-          max: analysis.competitive_pricing?.ebay?.new_price_range?.max || null
+          min: analysis.competitive_pricing?.ebay?.new_price_range?.min || analysis.platforms?.ebay?.priceRange?.low || null,
+          max: analysis.competitive_pricing?.ebay?.new_price_range?.max || analysis.platforms?.ebay?.priceRange?.high || null
         },
         used_price_range: {
-          min: analysis.competitive_pricing?.ebay?.used_price_range?.min || null,
-          max: analysis.competitive_pricing?.ebay?.used_price_range?.max || null
+          min: analysis.competitive_pricing?.ebay?.used_price_range?.min || analysis.platforms?.ebay?.priceRange?.low || null,
+          max: analysis.competitive_pricing?.ebay?.used_price_range?.max || analysis.platforms?.ebay?.priceRange?.high || null
         },
-        recent_sold_average: analysis.competitive_pricing?.ebay?.recent_sold_average || null,
-        search_results_url: analysis.competitive_pricing?.ebay?.search_results_url || "",
-        sold_listings_url: analysis.competitive_pricing?.ebay?.sold_listings_url || ""
+        recent_sold_average: analysis.competitive_pricing?.ebay?.recent_sold_average || analysis.platforms?.ebay?.averagePrice || null,
+        search_results_url: analysis.competitive_pricing?.ebay?.search_results_url || analysis.platforms?.ebay?.searchResultsUrl || "",
+        sold_listings_url: analysis.competitive_pricing?.ebay?.sold_listings_url || analysis.platforms?.ebay?.soldListingsUrl || ""
       },
       other_retailers: analysis.competitive_pricing?.other_retailers || []
     }

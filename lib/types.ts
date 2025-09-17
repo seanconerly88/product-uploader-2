@@ -158,6 +158,28 @@ export interface AnalysisMetadata {
   missing_information: string[];
 }
 
+// Platform marketplace data structure for URL extraction
+export interface PlatformData {
+  averagePrice?: number;
+  priceRange?: {
+    low: number;
+    high: number;
+  };
+  activeListings?: number;
+  soldListings?: number;
+  directProductUrl?: string;
+  searchResultsUrl?: string;
+  soldListingsUrl?: string;
+}
+
+export interface PlatformsData {
+  amazon?: PlatformData;
+  ebay?: PlatformData;
+  facebook?: PlatformData;
+  mercari?: PlatformData;
+  [key: string]: PlatformData | undefined;
+}
+
 export interface ComprehensiveProductAnalysis {
   basic_information: BasicInformation;
   specifications: ProductSpecifications_Comprehensive;
@@ -166,6 +188,7 @@ export interface ComprehensiveProductAnalysis {
   compliance_and_safety: ComplianceAndSafety;
   websites_and_documentation: WebsitesAndDocumentation;
   competitive_pricing: ComprehensiveCompetitivePricing;
+  platforms?: PlatformsData;
   market_analysis: MarketAnalysis;
   logistics_assessment: LogisticsAssessment;
   visual_content_needs: VisualContentNeeds;
