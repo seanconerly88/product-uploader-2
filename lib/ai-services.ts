@@ -976,6 +976,16 @@ IMPORTANT: If you cannot find real data for any field, use these EXACT values:
 
 🚨 CRITICAL: The keyFeatures array is the MOST IMPORTANT part. Spend extra effort finding specific, technical features.
 
+📝 DESCRIPTION REQUIREMENTS (Amazon-Style Sales Copy):
+Create a compelling 4-6 sentence product description that:
+- Emphasizes key benefits and value propositions
+- Uses persuasive, sales-focused language
+- Highlights what makes this product special
+- Appeals to target customers and use cases
+- Builds confidence and trust in the purchase
+- Focuses on user benefits, not just technical specs
+Example: "Experience premium performance with this flagship device. Built for professionals and enthusiasts who demand the best, it delivers exceptional results in every scenario. The cutting-edge technology ensures reliable performance while the premium construction guarantees long-lasting durability. Perfect for [specific use cases] and backed by [brand] quality assurance."
+
 For "${productModel}" specifically, search for:
 - Processor/chip details (exact model name, cores, speed)
 - Camera specifications (megapixels, lens types, zoom capabilities)
@@ -1009,7 +1019,7 @@ Return ONLY a JSON object with this exact format:
   ],
   "technicalSpecs": {"Display": "6.7-inch Super Retina XDR", "Storage": "256GB-1TB", "RAM": "8GB", "Camera": "48MP main + 12MP ultra-wide + 12MP telephoto"},
   "modelVariations": ["iPhone 15", "iPhone 15 Plus", "iPhone 15 Pro"],
-  "description": "Premium smartphone with titanium design and A17 Pro chip"
+  "description": "Experience the pinnacle of smartphone technology with this stunning device. Featuring premium titanium construction and lightning-fast A17 Pro chip performance, this phone delivers professional-grade capabilities in a sleek, durable design. Perfect for photography enthusiasts, power users, and anyone who demands the best in mobile technology. Fully unlocked and ready to use with any carrier worldwide."
 }`;
 
         // Prepare content parts (text + images if available)
@@ -1076,6 +1086,13 @@ Provide:
 3. Popular listing conditions (new, used, refurbished)
 4. Best platforms for selling this product
 5. Market demand indicators
+6. **CRITICAL: Actual direct URLs to product listings and search results**
+
+🔗 URL EXTRACTION REQUIREMENTS:
+- For Amazon: Find specific product listing URL if available
+- For eBay: Provide both search results URL and sold listings URL
+- Include direct links for manual verification
+- Search URLs should be formatted for the exact product model
 
 Return ONLY a JSON object with this exact format:
 {
@@ -1084,7 +1101,9 @@ Return ONLY a JSON object with this exact format:
       "averagePrice": 250.00,
       "priceRange": {"low": 200.00, "high": 300.00},
       "activeListings": 45,
-      "soldListings": 120
+      "soldListings": 120,
+      "searchResultsUrl": "https://www.ebay.com/sch/i.html?_nkw=product+model+name",
+      "soldListingsUrl": "https://www.ebay.com/sch/i.html?_nkw=product+model&LH_Sold=1&LH_Complete=1"
     },
     "facebook": {
       "averagePrice": 230.00,
@@ -1093,6 +1112,11 @@ Return ONLY a JSON object with this exact format:
     "mercari": {
       "averagePrice": 240.00,
       "priceRange": {"low": 190.00, "high": 290.00}
+    },
+    "amazon": {
+      "averagePrice": 299.99,
+      "directProductUrl": "https://www.amazon.com/dp/B08XYBCD123",
+      "searchResultsUrl": "https://www.amazon.com/s?k=product+model+name"
     }
   },
   "bestPlatforms": ["eBay", "Facebook Marketplace"],
