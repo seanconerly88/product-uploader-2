@@ -50,6 +50,9 @@ type Product = {
   amazon_price?: number | null;
   ebay_price?: number | null;
   competitive_price?: number | null;
+  // ENRICHED URL DATA - From API
+  amazon_search_results_url?: string | null;
+  ebay_search_results_url?: string | null;
   // ENRICHED SEO DATA - From API
   seo_keywords?: string[] | null;
 };
@@ -672,6 +675,32 @@ export default function Dashboard() {
                         </div>
                       )}
 
+                      {/* MARKETPLACE LINKS - Show search results URLs */}
+                      {isCompleted && (product.amazon_search_results_url || product.ebay_search_results_url) && (
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {product.amazon_search_results_url && (
+                            <a
+                              href={product.amazon_search_results_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-1 bg-orange-900/20 text-orange-300 hover:bg-orange-900/40 rounded text-xs border border-orange-900/30 hover:border-orange-900/50 transition-colors"
+                            >
+                              🔍 Amazon Search
+                            </a>
+                          )}
+                          {product.ebay_search_results_url && (
+                            <a
+                              href={product.ebay_search_results_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-1 bg-blue-900/20 text-blue-300 hover:bg-blue-900/40 rounded text-xs border border-blue-900/30 hover:border-blue-900/50 transition-colors"
+                            >
+                              🔍 eBay Search
+                            </a>
+                          )}
+                        </div>
+                      )}
+
                       {/* PLATFORM COMPARISON - Show marketplace pricing comparison */}
                       {isCompleted && (() => {
                         const allPrices = [
@@ -749,8 +778,8 @@ export default function Dashboard() {
                             <div className="text-xs">
                               <span className="text-neutral-400">Features:</span>
                               <span className="text-neutral-200 ml-1">
-                                {product.key_features.slice(0, 2).join(", ")}
-                                {product.key_features.length > 2 && ` (+${product.key_features.length - 2} more)`}
+                                {product.key_features?.slice(0, 2).join(", ")}
+                                {(product.key_features?.length || 0) > 2 && ` (+${(product.key_features?.length || 0) - 2} more)`}
                               </span>
                             </div>
                           )}
