@@ -535,10 +535,19 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
 
     console.log('🔄 [UPLOAD] Updating products with data:', JSON.stringify(productUpdateData, null, 2));
 
-    await getAdminClient()
+    const { data: updatedProduct, error: updateError } = await getAdminClient()
       .from('products')
       .update(productUpdateData)
-      .eq('id', product.id);
+      .eq('id', product.id)
+      .select()
+      .single();
+
+    if (updateError) {
+      console.error('❌ [UPLOAD] products.update failed:', updateError, productUpdateData);
+      throw new Error(`Failed to update product: ${updateError.message}`);
+    }
+
+    console.log('✅ [UPLOAD] Product updated successfully. Description:', updatedProduct?.description);
 
     // --- PHASE 1: Product Analysis ---
     const analysisData = {
