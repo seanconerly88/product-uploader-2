@@ -455,10 +455,7 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
           productUpdateData.dimensions = specsData.dimensions;
           console.log('✅ [UPLOAD] Set dimensions:', specsData.dimensions);
         }
-        if (specsData.modelVariations && Array.isArray(specsData.modelVariations)) {
-          productUpdateData.model_variations = specsData.modelVariations;
-          console.log('✅ [UPLOAD] Set model_variations:', specsData.modelVariations);
-        }
+        // Note: model_variations column doesn't exist in products table
         if (specsData.description) {
           productUpdateData.description = specsData.description;
           console.log('✅ [UPLOAD] Set description:', specsData.description);
@@ -504,9 +501,7 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
           if (directSpecs.dimensions) {
             productUpdateData.dimensions = directSpecs.dimensions;
           }
-          if (directSpecs.modelVariations) {
-            productUpdateData.model_variations = directSpecs.modelVariations;
-          }
+          // Note: model_variations column doesn't exist in products table
           if (directSpecs.description) {
             productUpdateData.description = directSpecs.description;
           }
