@@ -650,16 +650,18 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
         : 'Not specified'
     }
     
-    console.log('💾 [UPLOAD] Saving market research data to correct table:', {
-      amazon_price: marketData.amazon_price,
-      ebay_price: marketData.ebay_price,
-      msrp: marketData.msrp,
-      competitive_price: marketData.competitive_price,
-      brand: marketData.brand,
-      category: marketData.category,
-      year: marketData.year,
-      note: 'Using market_research_data table with correct column names'
+    console.log('💾 [UPLOAD] About to save market research data. URLs extracted:', {
+      amazon_url: marketData.amazon_url,
+      amazon_search_results_url: marketData.amazon_search_results_url,
+      ebay_url: marketData.ebay_url,
+      ebay_search_results_url: marketData.ebay_search_results_url,
+      ebay_sold_listings_url: marketData.ebay_sold_listings_url,
+      platforms_data_available: !!enrichData?.platforms,
+      amazon_platform_data: enrichData?.platforms?.amazon,
+      ebay_platform_data: enrichData?.platforms?.ebay,
     });
+
+    console.log('💾 [UPLOAD] Full market data object being saved:', marketData);
 
     // First check if record exists, then insert or update accordingly
     const { data: existingData } = await getAdminClient()

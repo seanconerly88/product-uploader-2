@@ -74,14 +74,21 @@ export async function PUT(
 
     updates.push('products table');
 
-    // 2. Upsert market_research_data table
+    // 2. Upsert market_research_data table - preserve existing URL data
+    // First get existing data to preserve URLs that were set during upload
+    const { data: existingMarketData } = await supabaseAdmin
+      .from('market_research_data')
+      .select('amazon_url, amazon_search_results_url, ebay_url, ebay_search_results_url, ebay_sold_listings_url')
+      .eq('product_id', productId)
+      .single();
+
     const marketData = {
       product_id: productId,
       // Pricing data - handle both null and undefined values
       amazon_price: data.marketResearch?.amazonPrice ?? null,
-      amazon_url: data.marketResearch?.amazonLink || null,
+      amazon_url: data.marketResearch?.amazonLink || existingMarketData?.amazon_url || null,
       ebay_price: data.marketResearch?.ebayPrice ?? null,
-      ebay_url: data.marketResearch?.ebayLink || null,
+      ebay_url: data.marketResearch?.ebayLink || existingMarketData?.ebay_url || null,
       msrp: data.marketResearch?.msrp ?? null,
       competitive_price: data.marketResearch?.competitivePrice ?? null,
       
@@ -92,19 +99,19 @@ export async function PUT(
       weight: data.specifications?.weight || null,
       dimensions: data.specifications?.dimensions || null,
       
-      // Additional fields from database schema - set to safe defaults
+      // Preserve existing URL fields instead of overwriting with null
       amazon_prime_available: null,
       amazon_seller_type: null,
       amazon_rating: null,
       amazon_review_count: null,
-      amazon_search_results_url: null,
+      amazon_search_results_url: existingMarketData?.amazon_search_results_url || null,
       ebay_new_price_min: null,
       ebay_new_price_max: null,
       ebay_used_price_min: null,
       ebay_used_price_max: null,
       ebay_recent_sold_average: null,
-      ebay_search_results_url: null,
-      ebay_sold_listings_url: null,
+      ebay_search_results_url: existingMarketData?.ebay_search_results_url || null,
+      ebay_sold_listings_url: existingMarketData?.ebay_sold_listings_url || null,
       other_retailers_data: {},
       target_demographics: [],
       seasonal_demand_pattern: null,
