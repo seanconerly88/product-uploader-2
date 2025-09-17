@@ -580,14 +580,14 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
     const realAmazonPrice = enrichData?.platforms?.amazon?.averagePrice || null;
     const realCompetitivePrice = null; // Let calculateRecommendedPrice compute this from all sources
     const realEbayPrice = enrichData?.platforms?.ebay?.averagePrice || null;
-    const basePrice = realMSRP || Math.floor(Math.random() * 400) + 150; // Use real MSRP or fallback
+    // No fallback pricing - use real AI data only
     
     console.log('💰 [UPLOAD] MSRP data from enrichment:', {
       realMSRP,
       realAmazonPrice,
       realCompetitivePrice,
       realEbayPrice,
-      usingFallback: !realMSRP,
+      hasRealMSRP: !!realMSRP,
       enrichDataKeys: enrichData ? Object.keys(enrichData) : 'no enrichData',
       // Debug: show actual price-related fields
       priceFields: {
@@ -639,8 +639,8 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
       ebay_url: enrichData?.platforms?.ebay?.searchResultsUrl || platformPricingData?.ebay?.url || null,
       ebay_search_results_url: enrichData?.platforms?.ebay?.searchResultsUrl || null,
       ebay_sold_listings_url: enrichData?.platforms?.ebay?.soldListingsUrl || null,
-      msrp: realMSRP || basePrice,
-      competitive_price: realCompetitivePrice || (realMSRP ? realMSRP * 0.75 : basePrice * 0.75),
+      msrp: realMSRP,
+      competitive_price: realCompetitivePrice,
       brand: enrichedBrand || 'Unknown',
       category: enrichedCategory || 'Electronics',
       year: enrichData?.yearReleased || new Date().getFullYear().toString(),
@@ -713,8 +713,8 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
     // ✅ SAVE PRICING DATA + FEATURES TO PRODUCTS TABLE (where these fields exist)
     const productPricingUpdate = {
       // Real MSRP and competitive pricing from AI enrichment
-      msrp: realMSRP || basePrice,
-      competitive_price: realCompetitivePrice || (realMSRP ? realMSRP * 0.75 : basePrice * 0.75),
+      msrp: realMSRP,
+      competitive_price: realCompetitivePrice,
       amazon_price: realAmazonPrice || platformPricingData?.amazon?.price || null,
       amazon_link: enrichData?.sources?.[0] || platformPricingData?.amazon?.url || null,
       
@@ -868,7 +868,7 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
       .eq('phase_number', 2)
 
     // --- PHASE 3: Pricing (update products table) ---
-    const suggestedPrice = +(basePrice * 0.75).toFixed(2)
+    const suggestedPrice = realMSRP ? +(realMSRP * 0.75).toFixed(2) : null
     
     // Get current product to preserve existing specifications
     const { data: currentProduct } = await supabase
@@ -927,8 +927,8 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
           yearReleased: new Date().getFullYear().toString()
         },
         msrpData: {
-          currentSellingPrice: basePrice || suggestedPrice * 1.3, // Use market price or estimate
-          originalMSRP: basePrice || suggestedPrice * 1.5,
+          currentSellingPrice: realMSRP || null,
+          originalMSRP: realMSRP || null,
           currency: 'USD',
           lastUpdated: new Date().toISOString()
         }
