@@ -154,7 +154,11 @@ function MarketResearch({ product }: { product: Product }) {
           />
           <FieldRow 
             label="Amazon Link" 
-            value={"—"} // TODO: Add URL fields to API response if needed
+            value={product.amazon_search_results_url ? (
+              <a href={product.amazon_search_results_url} target="_blank" rel="noopener noreferrer" className="text-orange-400 hover:underline text-xs">
+                View on Amazon
+              </a>
+            ) : "—"}
           />
           <FieldRow 
             label="eBay Price ($)" 
@@ -162,7 +166,11 @@ function MarketResearch({ product }: { product: Product }) {
           />
           <FieldRow 
             label="eBay Link" 
-            value={"—"} // TODO: Add URL fields to API response if needed
+            value={product.ebay_search_results_url ? (
+              <a href={product.ebay_search_results_url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline text-xs">
+                View on eBay
+              </a>
+            ) : "—"}
           />
         </div>
         <div>
