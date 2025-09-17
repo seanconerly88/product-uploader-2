@@ -664,15 +664,22 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
     console.log('💾 [UPLOAD] Full market data object being saved:', marketData);
 
     // First check if record exists, then insert or update accordingly
-    const { data: existingData } = await getAdminClient()
+    const { data: existingData, error: checkError } = await getAdminClient()
       .from('market_research_data')
       .select('id')
       .eq('product_id', product.id)
-      .single()
+      .maybeSingle()  // Use maybeSingle() instead of single() to avoid errors when no record exists
+
+    console.log('🔍 [UPLOAD] Existing data check:', { 
+      existingData, 
+      checkError, 
+      productId: product.id 
+    });
 
     let marketDataError;
     if (existingData) {
       // Update existing record
+      console.log('🔄 [UPLOAD] Updating existing market research record');
       const { error } = await getAdminClient()
         .from('market_research_data')
         .update(marketData)
@@ -680,14 +687,24 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
       marketDataError = error;
     } else {
       // Insert new record
-      const { error } = await getAdminClient()
+      console.log('➕ [UPLOAD] Inserting new market research record');
+      const { error, data: insertResult } = await getAdminClient()
         .from('market_research_data')
         .insert(marketData)
+        .select('id')
+      
+      console.log('🔍 [UPLOAD] Insert result:', { error, insertResult });
       marketDataError = error;
     }
     
     if (marketDataError) {
-      console.error('❌ [UPLOAD] Failed to save market data:', marketDataError);
+      console.error('❌ [UPLOAD] Failed to save market data:', {
+        error: marketDataError,
+        message: marketDataError.message,
+        details: marketDataError.details,
+        hint: marketDataError.hint,
+        code: marketDataError.code
+      });
       throw new Error(`Market data save failed: ${marketDataError.message}`);
     } else {
       console.log('✅ [UPLOAD] Market data saved successfully');
