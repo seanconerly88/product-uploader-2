@@ -26,6 +26,7 @@ export function PhotoUpload() {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualModelNumber, setManualModelNumber] = useState<string>("");
+  const [productColor, setProductColor] = useState<string>("");
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -204,6 +205,17 @@ export function PhotoUpload() {
       return;
     }
 
+    // Validate required fields
+    if (!manualModelNumber.trim()) {
+      toast.error('Model Number is required');
+      return;
+    }
+
+    if (!productColor.trim()) {
+      toast.error('Product Color is required');
+      return;
+    }
+
     const maxFileSize = 10 * 1024 * 1024; // 10MB
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
     
@@ -332,26 +344,45 @@ export function PhotoUpload() {
             </div>
           </div>
 
-          {/* Manual Model Number Input */}
+          {/* Required Product Information */}
           {files.length > 0 && (
             <div className="p-4 bg-blue-50 dark:bg-blue-500/10 rounded-lg border border-blue-200 dark:border-blue-500/20">
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div>
                   <Label htmlFor="manual-model" className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                    Model Number (Optional)
+                    Model Number *
                   </Label>
                   <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                    Leave blank to let AI detect automatically, or specify exact model for more accurate results
+                    Specify the exact product model for accurate results
                   </p>
+                  <Input
+                    id="manual-model"
+                    value={manualModelNumber}
+                    onChange={(e) => setManualModelNumber(e.target.value)}
+                    placeholder="e.g. iPhone 15 Pro 128GB, Samsung Galaxy S24 Ultra, etc."
+                    className="bg-white dark:bg-white/5 mt-2"
+                    disabled={uploading}
+                    required
+                  />
                 </div>
-                <Input
-                  id="manual-model"
-                  value={manualModelNumber}
-                  onChange={(e) => setManualModelNumber(e.target.value)}
-                  placeholder="e.g. iPhone 15 Pro 128GB, Samsung Galaxy S24 Ultra, etc."
-                  className="bg-white dark:bg-white/5"
-                  disabled={uploading}
-                />
+                
+                <div>
+                  <Label htmlFor="product-color" className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                    Product Color *
+                  </Label>
+                  <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                    Specify the main color of the product
+                  </p>
+                  <Input
+                    id="product-color"
+                    value={productColor}
+                    onChange={(e) => setProductColor(e.target.value)}
+                    placeholder="e.g. Black, White, Silver, Blue, etc."
+                    className="bg-white dark:bg-white/5 mt-2"
+                    disabled={uploading}
+                    required
+                  />
+                </div>
               </div>
             </div>
           )}

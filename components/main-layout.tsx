@@ -18,7 +18,7 @@ export function MainLayout({ children }: MainLayoutProps) {
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-background border-b border-border">
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center space-x-3">
-            <span className="text-xl font-bold">Flip Forge</span>
+            <span className="text-xl font-bold">TWB Product Uploader</span>
           </div>
           <Button
             variant="ghost"

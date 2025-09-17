@@ -43,7 +43,7 @@ export function LeftSidebar({ onItemClick }: LeftSidebarProps) {
         >
           <Logo className="h-8 w-8 text-blue-500" />
           <span className="text-xl font-bold lg:hidden xl:block">
-            Flip Forge
+            TWB Product Uploader
           </span>
         </Link>
       </div>

@@ -1,8 +1,8 @@
-# FlipForge
+# TWB Product Uploader
 
 ## Overview
 
-FlipForge is an AI-powered e-commerce listing automation platform that transforms product photos into optimized marketplace listings. The application uses computer vision to identify products, enriches data through market research, and generates SEO-optimized content for multi-platform publishing.
+TWB Product Uploader is an AI-powered e-commerce listing automation platform that transforms product photos into optimized marketplace listings. The application uses computer vision to identify products, enriches data through market research, and generates SEO-optimized content for multi-platform publishing.
 
 The platform operates through a 4-phase pipeline: Product Recognition & Data Capture, Automated Data Enrichment, Intelligent Pricing & Content Generation, and SEO & Publishing. Built with Next.js, it integrates with WooCommerce for e-commerce functionality and uses AI services (Claude/Gemini) for product analysis and content generation.
 

@@ -4,8 +4,8 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
-  title: "Flip Forge",
-  description: "Flip Forge",
+  title: "TWB Product Uploader",
+  description: "TWB Product Uploader",
 };
 
 export const viewport: Viewport = {

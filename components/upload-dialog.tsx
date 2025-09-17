@@ -73,7 +73,7 @@ export function UploadDialog({
         <div className="p-4 sm:p-6 pb-3 sm:pb-4">
           <DialogHeader>
             <DialogTitle className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-              FlipForge Processing Pipeline
+              TWB Product Uploader Processing Pipeline
             </DialogTitle>
           </DialogHeader>
         </div>
