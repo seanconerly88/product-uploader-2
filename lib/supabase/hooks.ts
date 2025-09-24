@@ -17,12 +17,12 @@ export function useProducts() {
   // Use the correct user ID where your products are stored
   const DEFAULT_USER_ID = '66c9ebb5-0eed-429a-acde-a0ecb85a8eb1';
   
-  console.log('🔧 [useProducts] Loading products without authentication (using default user)');
+  console.log('🔧 [useProducts] Loading all products for multi-user access');
 
   useEffect(() => {
     async function fetchProducts() {
       try {
-        console.log('📡 [useProducts] Fetching from API endpoint with user_id:', DEFAULT_USER_ID);
+        console.log('📡 [useProducts] Fetching all products from API endpoint');
         
         // Use API route instead of direct admin client
         const response = await fetch('/api/dashboard/products', {
@@ -78,7 +78,6 @@ export function useProducts() {
           event: '*',
           schema: 'public',
           table: 'products',
-          filter: `user_id=eq.${DEFAULT_USER_ID}`,
         },
         async (payload: any) => {
           console.log('🔄 [useProducts] Real-time product change detected:', {

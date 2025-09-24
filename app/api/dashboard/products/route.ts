@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
 
     console.log('🔍 [PRODUCTS] Query params:', { status, search, page, limit })
 
-    // Build query - get products with enriched data (temporarily removing pipeline_phases due to permissions)
+    // Build query - get ALL products for multi-user access (sorted by newest first)
     let query = supabase
       .from('products')
       .select(`
@@ -35,7 +35,6 @@ export async function GET(request: NextRequest) {
           file_name
         )
       `)
-      .eq('user_id', userId)
       .order('created_at', { ascending: false })
 
     // Apply filters
@@ -47,11 +46,10 @@ export async function GET(request: NextRequest) {
       query = query.or(`name.ilike.%${search}%,model.ilike.%${search}%`)
     }
 
-    // Get total count for pagination
+    // Get total count for pagination (all products)
     const countQuery = supabase
       .from('products')
       .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
 
     if (status && status !== 'all') {
       countQuery.eq('status', status)

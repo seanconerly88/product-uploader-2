@@ -2,6 +2,7 @@
 "use client"
 import { useState, useCallback, useEffect } from "react";
 import { toast } from "sonner";
+import { notificationService } from "@/lib/notifications";
 import {
   UploadStage,
   ProcessingPhase,
@@ -139,7 +140,9 @@ export function useUploadProcess({
           });
           
           if (data.result.success) {
-            toast.success("Upload completed successfully! Background processing will continue.");
+            // Use global notification system
+            const productName = state.analysisResult?.model || "New Product";
+            notificationService.showProductCardCreated(productName);
             
             // Close immediately - no need to wait or show progress
             if (onSuccess) {

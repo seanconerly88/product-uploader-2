@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
+import { GlobalNotificationListener } from "@/components/notifications/global-notification-listener";
 
 export const metadata: Metadata = {
   title: "TWB Product Uploader",
@@ -24,6 +25,7 @@ function Providers({ children }: { children: React.ReactNode }) {
       disableTransitionOnChange
     >
       {children}
+      <GlobalNotificationListener />
       <Toaster position="top-right" />
     </ThemeProvider>
   );
