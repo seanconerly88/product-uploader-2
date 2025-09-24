@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
       aiConfidence = analysisResult.confidence || 0
 
       // If we have good AI results and high confidence, use them
-      if (aiConfidence >= 90 && analysisResult.model && analysisResult.model !== 'Unknown Model') {
+      if (aiConfidence >= 50 && analysisResult.model && analysisResult.model !== 'Unknown Model') {
         extractedModel = analysisResult.model
         // Try to extract brand from model if not manually provided
         if (!extractedBrand) {
@@ -114,14 +114,14 @@ export async function POST(request: NextRequest) {
           extractedProductName = analysisResult.model
         }
         
-        console.log(`✅ [UPLOAD] Very high AI confidence (${aiConfidence}% ≥ 90%), using extracted data:`, {
+        console.log(`✅ [UPLOAD] Very high AI confidence (${aiConfidence}% ≥ 50%), using extracted data:`, {
           model: extractedModel,
           brand: extractedBrand,
           name: extractedProductName
         })
       } else {
         // Low confidence or no meaningful data extracted
-        console.log(`⚠️ [UPLOAD] AI confidence too low (${aiConfidence}% < 90%) or no product detected`)
+        console.log(`⚠️ [UPLOAD] AI confidence too low (${aiConfidence}% < 50%) or no product detected`)
         const _requiresManualInput = true
 
         // If no manual data was provided either, we need user input
