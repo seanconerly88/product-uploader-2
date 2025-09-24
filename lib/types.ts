@@ -223,6 +223,7 @@ export interface MSRPData {
   currency: string;
   lastUpdated: string;
   sources: string[];
+  ean13?: string | null;
 }
 
 // =====================================================

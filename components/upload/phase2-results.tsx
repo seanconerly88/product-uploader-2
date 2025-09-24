@@ -99,6 +99,14 @@ export function Phase2Results({
                     </div>
                     <div className="space-y-1">
                       <Label className="text-sm font-medium text-purple-800 dark:text-purple-200">
+                        EAN-13
+                      </Label>
+                      <p className="text-sm font-mono text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/20 px-2 py-1 rounded border">
+                        {marketResearchData.msrpData.ean13 || "Not Available"}
+                      </p>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-sm font-medium text-purple-800 dark:text-purple-200">
                         Price Trend
                       </Label>
                       <p className="text-sm text-muted-foreground capitalize">
