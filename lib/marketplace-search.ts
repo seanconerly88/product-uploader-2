@@ -18,6 +18,19 @@ interface SearchResult {
   seller_rating?: number;
   availability: 'in_stock' | 'limited' | 'out_of_stock';
   last_updated: string;
+  // Enhanced fields for SKU and product data
+  sku?: string;
+  model_number?: string;
+  product_id?: string;
+  asin?: string;
+  upc?: string;
+  ean?: string;
+  brand?: string;
+  manufacturer?: string;
+  category?: string;
+  condition?: string;
+  // Raw API response for debugging and future use
+  raw_data?: any;
 }
 
 export class MarketplaceSearchService {
@@ -122,13 +135,38 @@ export class MarketplaceSearchService {
       const response = await fetch(ebayUrl.toString());
       const data = await response.json();
       
+      console.log(`📊 [EBAY-API] Full API response:`, JSON.stringify(data, null, 2));
+      
       const items = data.findItemsByKeywordsResponse?.[0]?.searchResult?.[0]?.item;
       if (!items || items.length === 0) {
-
+        console.log(`⚠️ [EBAY-API] No items found for query: "${query}"`);
         return null;
       }
 
       const firstItem = items[0];
+      console.log(`📊 [EBAY-API] First item data:`, JSON.stringify(firstItem, null, 2));
+      
+      // Extract potential SKU/identifier fields from eBay data
+      const extractEbaySKUFields = (itemData: any) => {
+        console.log(`🔍 [EBAY-API] Extracting SKU fields from eBay item...`);
+        const fields = {
+          sku: itemData.sku?.[0] || itemData.productId?.[0] || itemData.epid?.[0],
+          model_number: itemData.model?.[0] || itemData.mpn?.[0],
+          product_id: itemData.itemId?.[0] || itemData.productId?.[0],
+          asin: itemData.asin?.[0],
+          upc: itemData.upc?.[0] || itemData.productId?.[0]?.upc,
+          ean: itemData.ean?.[0] || itemData.productId?.[0]?.ean,
+          brand: itemData.brand?.[0] || itemData.manufacturer?.[0],
+          manufacturer: itemData.manufacturer?.[0] || itemData.brand?.[0],
+          category: itemData.primaryCategory?.[0]?.categoryName?.[0] || itemData.category?.[0],
+          condition: itemData.condition?.[0]?.conditionDisplayName?.[0]
+        };
+        console.log(`🏷️ [EBAY-API] Extracted fields:`, fields);
+        return fields;
+      };
+
+      const skuFields = extractEbaySKUFields(firstItem);
+
       const result: SearchResult = {
         platform: 'eBay',
         title: firstItem.title[0],
@@ -138,10 +176,13 @@ export class MarketplaceSearchService {
         confidence: 0.95, // High confidence for API results
         seller_rating: firstItem.topRatedListing ? 5.0 : 4.0,
         availability: 'in_stock',
-        last_updated: new Date().toISOString()
+        last_updated: new Date().toISOString(),
+        ...skuFields,
+        raw_data: firstItem // Store full response for analysis
       };
 
-      
+      console.log(`🎯 [EBAY-API] Found product: ${result.title} - $${result.price}`);
+      console.log(`🔢 [EBAY-API] SKU data: SKU=${result.sku}, Model=${result.model_number}, ID=${result.product_id}`);
       return result;
 
     } catch (error) {
@@ -340,6 +381,9 @@ export class MarketplaceSearchService {
       // Take the first (best match) product
       const product = data.data.products[0];
       
+      // Log full product data to identify available SKU fields
+      console.log(`📊 [AMAZON-RAPIDAPI] Full product data:`, JSON.stringify(product, null, 2));
+      
       // Parse price from various possible formats
       const price = this.parseAmazonPrice(product.product_price || product.price);
       
@@ -347,6 +391,27 @@ export class MarketplaceSearchService {
         console.warn(`⚠️ [AMAZON-RAPIDAPI] No valid price found for product: ${product.product_title}`);
         return null;
       }
+
+      // Extract potential SKU/identifier fields
+      const extractSKUFields = (productData: any) => {
+        console.log(`🔍 [AMAZON-RAPIDAPI] Extracting SKU fields from product...`);
+        const fields = {
+          sku: productData.sku || productData.product_sku || productData.model_number,
+          model_number: productData.model_number || productData.model || productData.product_model,
+          product_id: productData.product_id || productData.id || productData.item_id,
+          asin: productData.asin || productData.product_asin || (productData.product_url?.match(/\/dp\/([A-Z0-9]{10})\//)?.[1]),
+          upc: productData.upc || productData.product_upc || productData.universal_product_code,
+          ean: productData.ean || productData.product_ean || productData.european_article_number,
+          brand: productData.brand || productData.product_brand || productData.manufacturer,
+          manufacturer: productData.manufacturer || productData.brand,
+          category: productData.category || productData.product_category || productData.department,
+          condition: productData.condition || productData.product_condition
+        };
+        console.log(`🏷️ [AMAZON-RAPIDAPI] Extracted fields:`, fields);
+        return fields;
+      };
+
+      const skuFields = extractSKUFields(product);
 
       const result: SearchResult = {
         platform: 'Amazon',
@@ -357,10 +422,13 @@ export class MarketplaceSearchService {
         confidence: 0.95, // High confidence for API results
         seller_rating: parseFloat(product.product_star_rating || product.rating || '4.0'),
         availability: product.is_prime ? 'in_stock' : 'limited',
-        last_updated: new Date().toISOString()
+        last_updated: new Date().toISOString(),
+        ...skuFields,
+        raw_data: product // Store full response for analysis
       };
 
       console.log(`🎯 [AMAZON-RAPIDAPI] Found product: ${result.title} - $${result.price}`);
+      console.log(`🔢 [AMAZON-RAPIDAPI] SKU data: ASIN=${result.asin}, SKU=${result.sku}, Model=${result.model_number}`);
       return result;
 
     } catch (error) {
