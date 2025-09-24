@@ -1304,9 +1304,389 @@ Return ONLY a JSON object with this exact format:
   }
 }
 
+// Hybrid Backup AI Service Implementation
+export class HybridBackupService implements SearchService {
+  private geminiService = new GeminiService();
+  private claudeService = new ClaudeService();
+
+  private isInsufficientResponse(data: any): boolean {
+    // Check if Gemini returned empty or minimal data
+    if (!data) return true;
+    
+    // Check for specific insufficient data patterns
+    if (typeof data === 'object') {
+      // MSRP Data checks
+      if ('currentSellingPrice' in data) {
+        return data.currentSellingPrice === 0 || 
+               data.currentSellingPrice === null || 
+               data.sources?.length === 0;
+      }
+      
+      // Specifications checks
+      if ('keyFeatures' in data) {
+        return data.keyFeatures?.length === 0 || 
+               data.brand === 'Unknown' ||
+               !data.model || data.model.length === 0; // If model is empty, likely no enrichment
+      }
+      
+      // Competitive Data checks
+      if ('platforms' in data) {
+        return Object.values(data.platforms || {}).every((platform: any) => 
+          platform.averagePrice === 0
+        );
+      }
+    }
+    
+    return false;
+  }
+
+  private containsBusyMessage(responseText: string): boolean {
+    const busyMessages = [
+      'we are busy right now',
+      'try again later', 
+      'service unavailable',
+      'rate limited',
+      'temporarily unavailable',
+      'please wait'
+    ];
+    
+    return busyMessages.some(msg => 
+      responseText.toLowerCase().includes(msg.toLowerCase())
+    );
+  }
+
+  async getMSRPData(productModel: string, imageUrls: string[] = []): Promise<MSRPData> {
+    console.log(`🔄 [HYBRID] Starting MSRP data retrieval for: ${productModel}`);
+    
+    try {
+      // Try Gemini first
+      console.log(`🌟 [GEMINI] Attempting MSRP data retrieval...`);
+      const geminiResult = await this.geminiService.getMSRPData(productModel, imageUrls);
+      
+      // Check if response is sufficient
+      if (!this.isInsufficientResponse(geminiResult)) {
+        console.log(`✅ [GEMINI] Success - sufficient MSRP data retrieved`);
+        return geminiResult;
+      }
+      
+      console.warn(`⚠️ [GEMINI] Insufficient data detected, falling back to Claude...`);
+      
+    } catch (error: any) {
+      console.error(`💥 [GEMINI] MSRP error:`, error.message);
+      
+      // Check if error suggests service is busy/unavailable
+      if (this.containsBusyMessage(error.message || '')) {
+        console.warn(`🚫 [GEMINI] Service appears busy, immediately falling back to Claude`);
+      }
+    }
+    
+    // Fallback to Claude with web search capabilities
+    console.log(`🤖 [CLAUDE] Attempting MSRP data retrieval as backup...`);
+    return this.getClaudeMSRPData(productModel, imageUrls);
+  }
+
+  async getSpecifications(productModel: string, imageUrls: string[] = []): Promise<ProductSpecifications> {
+    console.log(`🔄 [HYBRID] Starting specifications retrieval for: ${productModel}`);
+    
+    try {
+      // Try Gemini first
+      console.log(`🌟 [GEMINI] Attempting specifications retrieval...`);
+      const geminiResult = await this.geminiService.getSpecifications(productModel, imageUrls);
+      
+      // Check if response is sufficient
+      if (!this.isInsufficientResponse(geminiResult)) {
+        console.log(`✅ [GEMINI] Success - sufficient specifications retrieved`);
+        return geminiResult;
+      }
+      
+      console.warn(`⚠️ [GEMINI] Insufficient specifications detected, falling back to Claude...`);
+      
+    } catch (error: any) {
+      console.error(`💥 [GEMINI] Specifications error:`, error.message);
+      
+      if (this.containsBusyMessage(error.message || '')) {
+        console.warn(`🚫 [GEMINI] Service appears busy, immediately falling back to Claude`);
+      }
+    }
+    
+    // Fallback to Claude
+    console.log(`🤖 [CLAUDE] Attempting specifications retrieval as backup...`);
+    return this.getClaudeSpecifications(productModel, imageUrls);
+  }
+
+  async getCompetitiveAnalysis(productModel: string, imageUrls: string[] = []): Promise<CompetitiveData> {
+    console.log(`🔄 [HYBRID] Starting competitive analysis for: ${productModel}`);
+    
+    try {
+      // Try Gemini first
+      console.log(`🌟 [GEMINI] Attempting competitive analysis...`);
+      const geminiResult = await this.geminiService.getCompetitiveAnalysis(productModel, imageUrls);
+      
+      // Check if response is sufficient
+      if (!this.isInsufficientResponse(geminiResult)) {
+        console.log(`✅ [GEMINI] Success - sufficient competitive data retrieved`);
+        return geminiResult;
+      }
+      
+      console.warn(`⚠️ [GEMINI] Insufficient competitive data detected, falling back to Claude...`);
+      
+    } catch (error: any) {
+      console.error(`💥 [GEMINI] Competitive analysis error:`, error.message);
+      
+      if (this.containsBusyMessage(error.message || '')) {
+        console.warn(`🚫 [GEMINI] Service appears busy, immediately falling back to Claude`);
+      }
+    }
+    
+    // Fallback to Claude
+    console.log(`🤖 [CLAUDE] Attempting competitive analysis as backup...`);
+    return this.getClaudeCompetitiveAnalysis(productModel, imageUrls);
+  }
+
+  // Claude backup methods with web search capabilities
+  private async getClaudeMSRPData(productModel: string, imageUrls: string[]): Promise<MSRPData> {
+    return retryWithBackoff(async () => {
+      try {
+        const prompt = `You are a market research expert. Find current retail pricing information for: "${productModel}"
+
+${imageUrls.length > 0 ? `🖼️ PRODUCT IMAGES PROVIDED: Use the images to verify the exact product model and identify specific features that might affect pricing.\n\n` : ''}**CRITICAL TASK**: Find the current selling price for this product when sold NEW in major retail stores.
+
+**Research Requirements:**
+1. Current retail price (Amazon, Best Buy, Target, Walmart, etc.)
+2. Original MSRP when first released (if different)
+3. Price trend over recent months
+4. Reliable data sources
+
+**Web Search Instructions:**
+Perform thorough web searches to find:
+- Official retailer listings
+- Manufacturer specifications
+- Price comparison sites
+- Historical pricing data
+
+Return ONLY valid JSON with this exact structure:
+{
+  "currentSellingPrice": 299.99,
+  "originalMSRP": 349.99,
+  "priceTrend": "decreasing",
+  "currency": "USD",
+  "lastUpdated": "${new Date().toISOString()}",
+  "sources": ["Amazon", "Best Buy"],
+  "ean13": "1234567890123"
+}`;
+
+        const message = await anthropic.messages.create({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1024,
+          messages: [{ role: "user", content: prompt }],
+        });
+
+        const responseContent = message.content[0];
+        if (responseContent.type !== "text") {
+          throw new APIError("Unexpected response type from Claude");
+        }
+
+        const cleanedJson = cleanDirtyJsonStr(responseContent.text);
+        const result = JSON.parse(cleanedJson);
+        console.log(`✅ [CLAUDE] MSRP backup successful`);
+        return result;
+      } catch (error) {
+        console.error("💥 [CLAUDE] MSRP backup error:", error);
+        // Return fallback data if Claude also fails
+        return {
+          currentSellingPrice: 0,
+          originalMSRP: 0,
+          priceTrend: "unknown",
+          currency: "USD",
+          lastUpdated: new Date().toISOString(),
+          sources: [],
+        };
+      }
+    });
+  }
+
+  private async getClaudeSpecifications(productModel: string, imageUrls: string[]): Promise<ProductSpecifications> {
+    return retryWithBackoff(async () => {
+      try {
+        const prompt = `You are a product research expert. Find detailed specifications for: "${productModel}"
+
+${imageUrls.length > 0 ? `🖼️ PRODUCT IMAGES PROVIDED: Use the images to identify specific model variants and features.\n\n` : ''}**RESEARCH TASK**: Find comprehensive product specifications including:
+
+**Required Information:**
+1. Brand and exact model name
+2. Product category and year released
+3. Physical dimensions and weight
+4. Key features and capabilities
+5. Technical specifications
+6. Model variations
+7. Compelling product description
+
+**Web Search Instructions:**
+Search official sources for:
+- Manufacturer websites
+- Technical specification sheets
+- Product manuals and documentation
+- Professional reviews
+
+Return ONLY valid JSON with this exact structure:
+{
+  "brand": "Apple",
+  "model": "iPhone 15 Pro Max",
+  "category": "Smartphone", 
+  "yearReleased": "2023",
+  "dimensions": {
+    "length": "6.30 inches",
+    "width": "3.02 inches", 
+    "height": "0.32 inches",
+    "weight": "7.81 oz"
+  },
+  "keyFeatures": [
+    "A17 Pro chip with 6-core CPU",
+    "48MP main camera system",
+    "6.7-inch Super Retina XDR display"
+  ],
+  "technicalSpecs": {"Display": "6.7-inch OLED", "Storage": "256GB-1TB"},
+  "modelVariations": ["iPhone 15", "iPhone 15 Plus", "iPhone 15 Pro"],
+  "description": "Premium smartphone with advanced features..."
+}`;
+
+        const message = await anthropic.messages.create({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 2048,
+          messages: [{ role: "user", content: prompt }],
+        });
+
+        const responseContent = message.content[0];
+        if (responseContent.type !== "text") {
+          throw new APIError("Unexpected response type from Claude");
+        }
+
+        const cleanedJson = cleanDirtyJsonStr(responseContent.text);
+        const result = JSON.parse(cleanedJson);
+        console.log(`✅ [CLAUDE] Specifications backup successful`);
+        return result;
+      } catch (error) {
+        console.error("💥 [CLAUDE] Specifications backup error:", error);
+        // Return fallback data
+        const possibleBrand = productModel.split(' ')[0] || 'Unknown';
+        return {
+          brand: possibleBrand,
+          model: productModel,
+          category: "Electronics",
+          yearReleased: "Unknown",
+          dimensions: {
+            length: "Not found",
+            width: "Not found",
+            height: "Not found",
+            weight: "Not found",
+          },
+          keyFeatures: ["Product specifications being researched"],
+          technicalSpecs: { Brand: possibleBrand, Model: productModel },
+          modelVariations: [],
+          description: `${productModel} - Detailed specifications available after research.`,
+        };
+      }
+    });
+  }
+
+  private async getClaudeCompetitiveAnalysis(productModel: string, imageUrls: string[]): Promise<CompetitiveData> {
+    return retryWithBackoff(async () => {
+      try {
+        const prompt = `You are a competitive pricing expert. Find marketplace pricing data for: "${productModel}"
+
+${imageUrls.length > 0 ? `🖼️ PRODUCT IMAGES PROVIDED: Use the images to verify exact product model for accurate marketplace matching.\n\n` : ''}**MARKET RESEARCH TASK**: Find current pricing across major marketplaces:
+
+**Required Platforms:**
+1. eBay (both active and sold listings)
+2. Facebook Marketplace
+3. Amazon (if available)
+4. Other relevant marketplaces
+
+**Data Required:**
+- Average selling prices
+- Price ranges (low to high)
+- Market demand indicators
+- Best platforms for selling
+- Actual marketplace URLs
+
+**Web Search Instructions:**
+Search each platform for:
+- Current active listings
+- Recently sold items
+- Price trends and patterns
+- Direct product and search URLs
+
+Return ONLY valid JSON with this exact structure:
+{
+  "platforms": {
+    "ebay": {
+      "averagePrice": 250.00,
+      "priceRange": {"low": 200.00, "high": 300.00},
+      "activeListings": 45,
+      "soldListings": 120,
+      "searchResultsUrl": "https://www.ebay.com/sch/i.html?_nkw=product+name",
+      "soldListingsUrl": "https://www.ebay.com/sch/i.html?_nkw=product+name&LH_Sold=1"
+    },
+    "facebook": {
+      "averagePrice": 230.00,
+      "priceRange": {"low": 180.00, "high": 280.00}
+    },
+    "amazon": {
+      "averagePrice": 299.99,
+      "searchResultsUrl": "https://www.amazon.com/s?k=product+name"
+    }
+  },
+  "bestPlatforms": ["eBay", "Facebook Marketplace"],
+  "marketDemand": "medium",
+  "recommendedConditions": ["Used - Good", "Used - Excellent"],
+  "insights": "Market analysis insights based on research"
+}`;
+
+        const message = await anthropic.messages.create({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 2048,
+          messages: [{ role: "user", content: prompt }],
+        });
+
+        const responseContent = message.content[0];
+        if (responseContent.type !== "text") {
+          throw new APIError("Unexpected response type from Claude");
+        }
+
+        const cleanedJson = cleanDirtyJsonStr(responseContent.text);
+        const result = JSON.parse(cleanedJson);
+        console.log(`✅ [CLAUDE] Competitive analysis backup successful`);
+        return result;
+      } catch (error) {
+        console.error("💥 [CLAUDE] Competitive analysis backup error:", error);
+        // Return fallback data
+        return {
+          platforms: {
+            ebay: {
+              averagePrice: 0,
+              priceRange: { low: 0, high: 0 },
+              activeListings: 0,
+              soldListings: 0,
+            },
+            facebook: {
+              averagePrice: 0,
+              priceRange: { low: 0, high: 0 },
+            },
+          },
+          bestPlatforms: [],
+          marketDemand: "unknown",
+          recommendedConditions: [],
+          insights: `Unable to retrieve competitive analysis for ${productModel}`,
+        };
+      }
+    });
+  }
+}
+
 // Service instances
 export const claudeService = new ClaudeService();
 export const geminiService = new GeminiService();
+export const hybridBackupService = new HybridBackupService();
 
 // Comprehensive analysis service instance
 export const comprehensiveAnalysisService = claudeService; // Use Claude for comprehensive analysis

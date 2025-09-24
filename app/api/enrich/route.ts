@@ -1,4 +1,4 @@
-import { geminiService } from "@/lib/ai-services";
+import { hybridBackupService } from "@/lib/ai-services";
 import {
   createStreamingResponse,
   validateRequiredFields,
@@ -38,23 +38,23 @@ export async function POST(request: Request) {
         await sendProgress(10);
         await sendStatus("Starting MSRP research...");
 
-        // Step 1: Get MSRP and market research (enhanced with images)
-        const msrpData = await geminiService.getMSRPData(productModel, imageUrls);
+        // Step 1: Get MSRP and market research with backup AI (enhanced with images)
+        const msrpData = await hybridBackupService.getMSRPData(productModel, imageUrls);
         await sendResult("msrp", msrpData);
         await sendProgress(40);
 
-        // Step 2: Get specifications (enhanced with images)
+        // Step 2: Get specifications with backup AI (enhanced with images)
         await sendStatus("Gathering specifications...");
-        const specificationsData = await geminiService.getSpecifications(
+        const specificationsData = await hybridBackupService.getSpecifications(
           productModel,
           imageUrls
         );
         await sendResult("specifications", specificationsData);
         await sendProgress(70);
 
-        // Step 3: Get competitive analysis (enhanced with images)
+        // Step 3: Get competitive analysis with backup AI (enhanced with images)
         await sendStatus("Analyzing competitive landscape...");
-        const competitiveData = await geminiService.getCompetitiveAnalysis(
+        const competitiveData = await hybridBackupService.getCompetitiveAnalysis(
           productModel,
           imageUrls
         );
