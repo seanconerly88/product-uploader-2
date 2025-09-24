@@ -263,11 +263,7 @@ export function PhotoUpload() {
       } else {
         toast.success('✅ Product uploaded! AI is analyzing images in the background.');
         clearAllFiles();
-        
-        // Redirect to dashboard to see the uploaded product
-        setTimeout(() => {
-          router.push('/dashboard');
-        }, 1500); // Give time for toast to be seen
+        // User stays on home page to upload more products if needed
       }
 
     } catch (error) {
