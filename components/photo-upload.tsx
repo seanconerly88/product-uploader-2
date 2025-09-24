@@ -258,8 +258,8 @@ export function PhotoUpload() {
       }
 
       if (responseData.requiresManualInput) {
-        toast.warning(responseData.message || 'Manual input required - please provide product details');
-        setIsDialogOpen(true);
+        toast.error('❌ Upload failed: AI could not identify the product with sufficient confidence. Please try different images or a clearer photo.');
+        clearAllFiles();
       } else {
         toast.success('✅ Product uploaded! AI is analyzing images in the background.');
         clearAllFiles();

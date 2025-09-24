@@ -103,10 +103,8 @@ export function useUploadProcess({
           setState((prev) => ({ 
             ...prev,
             analysisResult: data.result,
-            // Only show validation if confidence is low AND manual validation hasn't been completed
-            stage: (data.result.confidence >= DEFAULT_VALUES.CONFIDENCE_THRESHOLD || prev.manualValidationComplete) 
-              ? "complete" 
-              : "validation"
+            // Never show validation dialog - just complete 
+            stage: "complete"
           }));
           break;
           
