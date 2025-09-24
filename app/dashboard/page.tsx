@@ -592,8 +592,11 @@ export default function Dashboard() {
 
   const products = realtimeProducts as Product[];
   
-  // Filter products: processing = not published, published = moved to published state
-  const processingProducts = products.filter(p => !publishedProducts.some(pub => pub.id === p.id));
+  // Filter products: processing = actively being processed, published = moved to published state
+  const processingStatuses = ['uploaded', 'processing', 'phase_1', 'phase_2', 'phase_3', 'phase_4'];
+  const processingProducts = products.filter(p => 
+    p.status && processingStatuses.includes(p.status) && !publishedProducts.some(pub => pub.id === p.id)
+  );
   const currentProducts = activeTab === 'processing' ? processingProducts : publishedProducts;
 
   const refreshProduct = async () => {
