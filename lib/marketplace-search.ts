@@ -427,6 +427,22 @@ export class MarketplaceSearchService {
 
       console.log(`🎯 [AMAZON-RAPIDAPI] Found product: ${result.title} - $${result.price}`);
       console.log(`🔢 [AMAZON-RAPIDAPI] SKU data: ASIN=${result.asin}, SKU=${result.sku}, Model=${result.model_number}`);
+      
+      // Try to get additional SKU identifiers using ASIN-to-GTIN
+      if (result.asin) {
+        try {
+          const gtinData = await this.getGTINFromASIN(result.asin);
+          if (gtinData) {
+            // Update result with GTIN data
+            result.upc = gtinData.upc;
+            result.ean = gtinData.ean;
+            console.log(`🏷️ [AMAZON-RAPIDAPI] Enhanced SKU data: EAN=${result.ean}, UPC=${result.upc}`);
+          }
+        } catch (error) {
+          console.log(`⚠️ [AMAZON-RAPIDAPI] Could not get GTIN for ASIN: ${error}`);
+        }
+      }
+      
       return result;
 
     } catch (error) {
@@ -480,6 +496,68 @@ export class MarketplaceSearchService {
     }
     
     return 0;
+  }
+
+  /**
+   * Get GTIN (UPC/EAN) identifiers from Amazon ASIN using RapidAPI
+   */
+  private async getGTINFromASIN(asin: string): Promise<{upc?: string; ean?: string} | null> {
+    try {
+      if (!this.config.rapidApiKey) {
+        return null;
+      }
+
+      console.log(`🔍 [ASIN-TO-GTIN] Converting ASIN: ${asin}`);
+      
+      const url = 'https://real-time-amazon-data.p.rapidapi.com/asin-to-gtin';
+      const headers = {
+        'X-RapidAPI-Key': this.config.rapidApiKey,
+        'X-RapidAPI-Host': 'real-time-amazon-data.p.rapidapi.com'
+      };
+
+      const params = new URLSearchParams({
+        asin: asin,
+        country: 'US'
+      });
+
+      console.log(`📡 [ASIN-TO-GTIN] Calling: ${url}?${params.toString()}`);
+      
+      const response = await fetch(`${url}?${params.toString()}`, {
+        method: 'GET',
+        headers
+      });
+
+      if (!response.ok) {
+        console.error(`❌ [ASIN-TO-GTIN] API call failed: ${response.status} ${response.statusText}`);
+        return null;
+      }
+
+      const data = await response.json();
+      console.log(`✅ [ASIN-TO-GTIN] Response received:`, data);
+
+      if (!data.data?.results || data.data.results.length === 0) {
+        console.warn(`⚠️ [ASIN-TO-GTIN] No GTIN results for ASIN: ${asin}`);
+        return null;
+      }
+
+      // Parse the GTIN results
+      const gtinData: {upc?: string; ean?: string} = {};
+      
+      for (const result of data.data.results) {
+        if (result.type === 'UPC' || result.type === 'UPC-A') {
+          gtinData.upc = result.value;
+        } else if (result.type === 'EAN-13' || result.type === 'EAN') {
+          gtinData.ean = result.value;
+        }
+      }
+
+      console.log(`🏷️ [ASIN-TO-GTIN] Extracted GTIN data:`, gtinData);
+      return gtinData;
+
+    } catch (error) {
+      console.error('❌ [ASIN-TO-GTIN] Conversion failed:', error);
+      return null;
+    }
   }
 
   /**
