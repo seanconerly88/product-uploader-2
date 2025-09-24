@@ -91,10 +91,10 @@ export class MarketplaceSearchService {
         return await this.searchAmazonPA(query, condition);
       }
       
-      // Method 2: SerpAPI Google Shopping for Amazon results
-      if (this.config.serpApiKey) {
-        return await this.searchAmazonViaSerpAPI(query, condition);
-      }
+      // Method 2: SerpAPI Google Shopping for Amazon results (disabled to prioritize RapidAPI)
+      // if (this.config.serpApiKey) {
+      //   return await this.searchAmazonViaSerpAPI(query, condition);
+      // }
       
       // Method 3: RapidAPI Amazon search endpoints
       if (this.config.rapidApiKey) {
@@ -279,13 +279,11 @@ export class MarketplaceSearchService {
       const serpUrl = new URL('https://serpapi.com/search');
       serpUrl.searchParams.append('api_key', this.config.serpApiKey);
       serpUrl.searchParams.append('engine', 'amazon');
-      serpUrl.searchParams.append('q', query);
       serpUrl.searchParams.append('amazon_domain', 'amazon.com');
       
-      // Add condition filter if not 'new'
-      if (condition !== 'new') {
-        serpUrl.searchParams.append('q', `${query} ${condition}`);
-      }
+      // Add query with condition filter
+      const searchQuery = condition !== 'new' ? `${query} ${condition}` : query;
+      serpUrl.searchParams.append('q', searchQuery);
 
       console.log(`📡 [AMAZON-SERPAPI] Calling: ${serpUrl.toString()}`);
       
@@ -343,7 +341,7 @@ export class MarketplaceSearchService {
         return null;
       }
 
-      const url = 'https://real-time-amazon-data.p.rapidapi.com/search-products';
+      const url = 'https://real-time-amazon-data.p.rapidapi.com/search';
       const headers = {
         'X-RapidAPI-Key': this.config.rapidApiKey,
         'X-RapidAPI-Host': 'real-time-amazon-data.p.rapidapi.com'
