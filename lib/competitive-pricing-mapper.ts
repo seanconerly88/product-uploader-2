@@ -106,9 +106,15 @@ export function mapCompetitivePricingToDatabase(
 
 /**
  * Calculate recommended competitive price based on all available data
+ * Returns 15% lower than the lowest price among MSRP, Amazon, eBay, and other retailers
  */
 function calculateRecommendedPrice(pricingData: ProductPricingData): number | null {
   const prices: number[] = [];
+  
+  // Add MSRP
+  if (pricingData.msrp) {
+    prices.push(pricingData.msrp);
+  }
   
   // Add Amazon price
   if (pricingData.competitive_pricing.amazon.price) {
@@ -129,15 +135,11 @@ function calculateRecommendedPrice(pricingData: ProductPricingData): number | nu
   
   if (prices.length === 0) return null;
   
-  // Calculate median price as recommended price
-  prices.sort((a, b) => a - b);
-  const mid = Math.floor(prices.length / 2);
-  const median = prices.length % 2 === 0 
-    ? (prices[mid - 1] + prices[mid]) / 2 
-    : prices[mid];
+  // Find the lowest price
+  const lowestPrice = Math.min(...prices);
     
-  // Apply 10% discount to be competitive
-  return Math.round(median * 0.9 * 100) / 100;
+  // Apply 15% discount to be competitive (15% lower than lowest price)
+  return Math.round(lowestPrice * 0.85 * 100) / 100;
 }
 
 /**
