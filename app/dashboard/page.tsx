@@ -852,6 +852,9 @@ export default function Dashboard() {
                         {product.category && (
                           <span className="ml-2 text-neutral-500">• {product.category}</span>
                         )}
+                        {product.upc && (
+                          <span className="ml-2 text-neutral-500">• UPC: {product.upc}</span>
+                        )}
                       </div>
                       
                       {product.ai_confidence && (
