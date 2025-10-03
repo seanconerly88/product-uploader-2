@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
         msrp: marketEnrichment?.msrp || product.msrp,
         amazon_price: marketEnrichment?.amazon_price || product.amazon_price,
         ebay_price: marketEnrichment?.ebay_price || product.ebay_price,
-        competitive_price: marketEnrichment?.competitive_price || product.competitive_price,
+        compare_at_price: marketEnrichment?.compare_at_price || product.compare_at_price,
         
         // URL DATA - Add search results URLs from market research
         amazon_search_results_url: marketEnrichment?.amazon_search_results_url || null,
@@ -160,7 +160,7 @@ export async function GET(request: NextRequest) {
           msrp: marketEnrichment?.msrp || product.msrp,
           amazonPrice: marketEnrichment?.amazon_price || product.amazon_price,
           ebayPrice: marketEnrichment?.ebay_price || product.ebay_price,
-          competitivePrice: marketEnrichment?.competitive_price || product.competitive_price,
+          compareAtPrice: marketEnrichment?.compare_at_price || product.compare_at_price,
           
           // Additional market research from enrichment
           researchNotes: marketEnrichment?.research_notes,
