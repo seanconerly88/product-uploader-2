@@ -135,9 +135,36 @@ function FieldRow({
   );
 }
 
-function MarketResearch({ product }: { product: Product }) {
+function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () => void }) {
   // Use data directly from the API response instead of making separate queries
-  const hasMarketData = product.msrp || product.amazon_price || product.ebay_price || product.compare_at_price;
+  const hasMarketData = product.msrp || product.amazon_price || product.ebay_price || product.compare_at_price || product.selling_price;
+  const [sellingPrice, setSellingPrice] = useState(product.selling_price?.toString() || '');
+  const [isEditingPrice, setIsEditingPrice] = useState(false);
+
+  const updateSellingPrice = async () => {
+    const priceValue = parseFloat(sellingPrice);
+    if (isNaN(priceValue) || priceValue < 0) {
+      alert('Please enter a valid price');
+      return;
+    }
+
+    const { error } = await supabase
+      .from('market_research_data')
+      .upsert({
+        product_id: product.id,
+        selling_price: priceValue,
+        updated_at: new Date().toISOString()
+      }, {
+        onConflict: 'product_id'
+      });
+
+    if (!error) {
+      onUpdate();
+      setIsEditingPrice(false);
+    } else {
+      alert('Failed to update selling price');
+    }
+  };
 
   if (!hasMarketData) {
     return (
@@ -178,7 +205,49 @@ function MarketResearch({ product }: { product: Product }) {
         </div>
         <div>
           <FieldRow label="MSRP ($)" value={product.msrp ? Number(product.msrp).toFixed(2) : "—"} />
-          <FieldRow label="Competitive Price ($)" value={product.compare_at_price ? Number(product.compare_at_price).toFixed(2) : "—"} />
+          <FieldRow label="Compare At ($)" value={product.compare_at_price ? Number(product.compare_at_price).toFixed(2) : "—"} />
+          
+          <div className="grid grid-cols-12 gap-3 py-1.5">
+            <div className="col-span-4 text-neutral-400 text-sm font-semibold">Selling Price ($)</div>
+            <div className="col-span-8">
+              {isEditingPrice ? (
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={sellingPrice}
+                    onChange={(e) => setSellingPrice(e.target.value)}
+                    className="w-24 px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-neutral-100 text-sm"
+                    placeholder="0.00"
+                  />
+                  <button
+                    onClick={updateSellingPrice}
+                    className="px-2 py-1 text-xs bg-green-600 hover:bg-green-500 text-white rounded transition"
+                  >
+                    Save
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSellingPrice(product.selling_price?.toString() || '');
+                      setIsEditingPrice(false);
+                    }}
+                    className="px-2 py-1 text-xs bg-neutral-600 hover:bg-neutral-500 text-white rounded transition"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <div 
+                  onClick={() => setIsEditingPrice(true)} 
+                  className="cursor-pointer hover:bg-neutral-800/50 px-2 py-1 rounded transition text-sm text-neutral-100"
+                >
+                  {product.selling_price ? `${Number(product.selling_price).toFixed(2)}` : (
+                    <span className="opacity-60 italic">Click to set price...</span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -522,7 +591,7 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
 
           <div className="space-y-2">
             <SectionTitle>Market Research</SectionTitle>
-            <MarketResearch product={product} />
+            <MarketResearch product={product} onUpdate={onUpdate} />
           </div>
 
           <div className="space-y-2">
