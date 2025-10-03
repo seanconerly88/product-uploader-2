@@ -989,7 +989,10 @@ export default function Dashboard() {
                         <img 
                           src={product.thumbnailUrl} 
                           alt="Product" 
-                          className="w-16 h-16 object-cover rounded-md bg-neutral-900"
+                          className="w-16 h-16 object-contain rounded-md bg-white"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none'
+                          }}
                         />
                       )}
                       
