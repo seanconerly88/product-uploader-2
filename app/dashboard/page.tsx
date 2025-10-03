@@ -64,6 +64,7 @@ type ProductImage = {
   file_name: string;
   is_primary: boolean;
   created_at?: string;
+  image_url?: string;
 };
 
 type MarketResearchData = {
@@ -393,13 +394,16 @@ function ImageStrip({ images }: { images: ProductImage[] }) {
         {sorted.map((img) => (
           <div
             key={img.id}
-            className={`relative aspect-[4/3] rounded-md overflow-hidden ring-1 ring-neutral-800 bg-neutral-900/60 ${img.is_primary ? "col-span-2 md:col-span-2 lg:col-span-2" : ""}`}
+            className={`relative aspect-[4/3] rounded-md overflow-hidden ring-1 ring-neutral-800 bg-white ${img.is_primary ? "col-span-2 md:col-span-2 lg:col-span-2" : ""}`}
             title={img.is_primary ? "Primary image" : undefined}
           >
             <img
-              src={`/api/storage/${img.storage_path}`}
+              src={img.image_url}
               alt="Product"
-              className="absolute inset-0 w-full h-full object-contain bg-neutral-950"
+              className="absolute inset-0 w-full h-full object-contain"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none'
+              }}
             />
             {img.is_primary && (
               <span className="absolute left-2 top-2 text-[10px] uppercase tracking-wide bg-emerald-900/50 text-emerald-200 px-1.5 py-0.5 rounded">
@@ -425,7 +429,7 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
       setLoadingImages(true);
       const { data, error } = await supabase
         .from("product_images")
-        .select("id, product_id, storage_path, file_name, is_primary, created_at")
+        .select("id, product_id, storage_path, file_name, is_primary, created_at, image_url")
         .eq("product_id", product.id)
         .order("is_primary", { ascending: false })
         .order("created_at", { ascending: true });
