@@ -19,6 +19,7 @@ import {
 import { Eye, Save, ChevronRight, Play, Square, RotateCcw, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useParams } from "next/navigation";
+import { ITEM_CONDITIONS } from "@/lib/types";
 
 // Phase completion status
 type PhaseStatus = "pending" | "running" | "completed" | "failed";
@@ -296,12 +297,11 @@ export function Phase1Form({
               <SelectValue placeholder="Select condition" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="new">New</SelectItem>
-              <SelectItem value="like-new">Like New</SelectItem>
-              <SelectItem value="very-good">Very Good</SelectItem>
-              <SelectItem value="good">Good</SelectItem>
-              <SelectItem value="acceptable">Acceptable</SelectItem>
-              <SelectItem value="poor">Poor</SelectItem>
+              {ITEM_CONDITIONS.map((condition) => (
+                <SelectItem key={condition.value} value={condition.value}>
+                  {condition.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>

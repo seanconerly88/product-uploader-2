@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { useProducts } from "@/lib/supabase/hooks";
 import { MainLayout } from "@/components/main-layout";
+import { ITEM_CONDITIONS } from "@/lib/types";
 
 type Product = {
   id: string;
@@ -569,11 +570,11 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
                   onBlur={updateCondition}
                   className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm"
                 >
-                  <option value="New">New</option>
-                  <option value="Like New">Like New</option>
-                  <option value="Good">Good</option>
-                  <option value="Fair">Fair</option>
-                  <option value="Poor">Poor</option>
+                  {ITEM_CONDITIONS.map((cond) => (
+                    <option key={cond.value} value={cond.label}>
+                      {cond.label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
