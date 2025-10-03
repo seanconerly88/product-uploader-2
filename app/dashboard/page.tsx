@@ -666,12 +666,23 @@ export default function Dashboard() {
   const [publishedProducts, setPublishedProducts] = useState<Array<Product & { publishedAt: string }>>([]);
   const [isPublishing, setIsPublishing] = useState(false);
 
+  // State for deleted products (frontend only - hidden from view)
+  const [deletedProducts, setDeletedProducts] = useState<Set<string>>(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('deletedProducts');
+      return stored ? new Set(JSON.parse(stored)) : new Set();
+    }
+    return new Set();
+  });
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
   const products = realtimeProducts as Product[];
   
   // Filter products: processing = all unpublished products (including completed and failed), published = moved to published state
+  // Also filter out deleted products
   const processingStatuses = ['uploaded', 'processing', 'phase_1', 'phase_2', 'phase_3', 'phase_4', 'completed', 'error', 'failed'];
   const processingProducts = products.filter(p => 
-    p.status && processingStatuses.includes(p.status) && !publishedProducts.some(pub => pub.id === p.id)
+    p.status && processingStatuses.includes(p.status) && !publishedProducts.some(pub => pub.id === p.id) && !deletedProducts.has(p.id)
   );
   const currentProducts = activeTab === 'processing' ? processingProducts : publishedProducts;
 
@@ -773,6 +784,29 @@ export default function Dashboard() {
     }
   };
 
+  // Delete products from view (frontend only - doesn't affect backend)
+  const handleDeleteProducts = () => {
+    if (selectedProducts.size === 0) return;
+    setShowDeleteConfirm(true);
+  };
+
+  const confirmDelete = () => {
+    const newDeletedProducts = new Set([...deletedProducts, ...selectedProducts]);
+    setDeletedProducts(newDeletedProducts);
+    
+    // Save to localStorage
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('deletedProducts', JSON.stringify([...newDeletedProducts]));
+    }
+    
+    setSelectedProducts(new Set());
+    setShowDeleteConfirm(false);
+  };
+
+  const cancelDelete = () => {
+    setShowDeleteConfirm(false);
+  };
+
   if (loading) {
     return (
       <MainLayout>
@@ -847,6 +881,13 @@ export default function Dashboard() {
                 className="px-4 py-2 text-sm bg-violet-600 hover:bg-violet-500 disabled:bg-neutral-600 disabled:cursor-not-allowed text-white rounded-md transition"
               >
                 {isPublishing ? 'Publishing...' : `Publish to WooCommerce (${selectedProducts.size})`}
+              </button>
+              <button
+                onClick={handleDeleteProducts}
+                disabled={selectedProducts.size === 0}
+                className="px-4 py-2 text-sm bg-red-600 hover:bg-red-500 disabled:bg-neutral-600 disabled:cursor-not-allowed text-white rounded-md transition"
+              >
+                Delete ({selectedProducts.size})
               </button>
             </div>
           )}
@@ -1168,6 +1209,35 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-neutral-900 border border-neutral-700 rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 className="text-lg font-semibold text-neutral-100 mb-2">
+              Delete Selected Products?
+            </h3>
+            <p className="text-sm text-neutral-400 mb-6">
+              Are you sure you want to delete {selectedProducts.size} product{selectedProducts.size !== 1 ? 's' : ''}? 
+              This will remove them from your dashboard view. This action does not affect the backend database.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={cancelDelete}
+                className="px-4 py-2 text-sm bg-neutral-700 hover:bg-neutral-600 text-neutral-200 rounded-md transition"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmDelete}
+                className="px-4 py-2 text-sm bg-red-600 hover:bg-red-500 text-white rounded-md transition"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </MainLayout>
   );
 }
