@@ -31,7 +31,8 @@ interface WooCommercePreviewProps {
     
     // Pricing data
     msrp?: number
-    competitive_price?: number
+    compare_at_price?: number
+    selling_price?: number
     amazon_price?: number
     ebay_price?: number
     
@@ -111,8 +112,8 @@ export default function WooCommercePreview({ productData }: WooCommercePreviewPr
       catalog_visibility: "visible",
       
       // Pricing
-      regular_price: productData.msrp?.toString() || "",
-      sale_price: productData.competitive_price?.toString() || "",
+      regular_price: productData.compare_at_price?.toString() || productData.msrp?.toString() || "",
+      sale_price: productData.selling_price?.toString() || "",
       
       // Content
       description: buildProductDescription(),
