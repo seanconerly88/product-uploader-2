@@ -27,6 +27,7 @@ export function PhotoUpload() {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualModelNumber, setManualModelNumber] = useState<string>("");
   const [productColor, setProductColor] = useState<string>("");
+  const [noModelNumber, setNoModelNumber] = useState<boolean>(false);
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -206,8 +207,8 @@ export function PhotoUpload() {
     }
 
     // Validate required fields
-    if (!manualModelNumber.trim()) {
-      toast.error('Model Number is required');
+    if (!noModelNumber && !manualModelNumber.trim()) {
+      toast.error('Model Number is required (or check "No Model Number")');
       return;
     }
 
@@ -301,6 +302,21 @@ export function PhotoUpload() {
           <CardTitle>Product Images</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Primary Photo Instructions */}
+          <div className="p-4 bg-purple-50 dark:bg-purple-500/10 rounded-lg border border-purple-200 dark:border-purple-500/20">
+            <div className="flex items-start gap-3">
+              <div className="text-2xl">💡</div>
+              <div>
+                <h3 className="font-semibold text-purple-900 dark:text-purple-100 mb-1">
+                  Tip for Best Results
+                </h3>
+                <p className="text-sm text-purple-700 dark:text-purple-200">
+                  Your <span className="font-medium">first photo</span> should show the product with its <span className="font-medium">box or packaging</span> where the <span className="font-medium">product name is visible</span>. This helps our AI identify your product accurately!
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Upload Options */}
           <div className="grid md:grid-cols-2 gap-4">
             {/* File Upload */}
@@ -345,21 +361,56 @@ export function PhotoUpload() {
             <div className="p-4 bg-blue-50 dark:bg-blue-500/10 rounded-lg border border-blue-200 dark:border-blue-500/20">
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="manual-model" className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                    Model Number *
-                  </Label>
+                  <div className="flex items-center justify-between mb-2">
+                    <Label htmlFor="manual-model" className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                      Model Number {!noModelNumber && '*'}
+                    </Label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        id="no-model-checkbox"
+                        checked={noModelNumber}
+                        onChange={(e) => {
+                          setNoModelNumber(e.target.checked);
+                          if (e.target.checked) {
+                            setManualModelNumber('');
+                          }
+                        }}
+                        className="h-4 w-4 rounded border-blue-300 text-blue-600 focus:ring-blue-500"
+                        disabled={uploading}
+                      />
+                      <Label htmlFor="no-model-checkbox" className="text-xs text-blue-700 dark:text-blue-300 cursor-pointer">
+                        No Model Number
+                      </Label>
+                    </div>
+                  </div>
                   <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                    Specify the exact product model for accurate results
+                    {noModelNumber ? 'Let our AI identify the product from your photos' : 'Specify the exact product model for accurate results'}
                   </p>
                   <Input
                     id="manual-model"
                     value={manualModelNumber}
                     onChange={(e) => setManualModelNumber(e.target.value)}
-                    placeholder="e.g. iPhone 15 Pro 128GB, Samsung Galaxy S24 Ultra, etc."
-                    className="bg-white dark:bg-white/5 mt-2"
-                    disabled={uploading}
-                    required
+                    placeholder={noModelNumber ? "AI will identify from photos..." : "e.g. iPhone 15 Pro 128GB, Samsung Galaxy S24 Ultra, etc."}
+                    className={`mt-2 ${noModelNumber ? 'opacity-50 cursor-not-allowed bg-neutral-100 dark:bg-neutral-800' : 'bg-white dark:bg-white/5'}`}
+                    disabled={uploading || noModelNumber}
+                    required={!noModelNumber}
                   />
+                  {noModelNumber && (
+                    <div className="mt-3 p-3 bg-amber-50 dark:bg-amber-500/10 rounded-md border border-amber-200 dark:border-amber-500/20">
+                      <div className="flex items-start gap-2">
+                        <span className="text-lg">📸</span>
+                        <div>
+                          <p className="text-xs font-medium text-amber-900 dark:text-amber-100 mb-1">
+                            Important Reminder
+                          </p>
+                          <p className="text-xs text-amber-700 dark:text-amber-200">
+                            Make sure your first photo clearly shows the <span className="font-medium">product name and packaging</span>. This gives the AI the information it needs to identify your product correctly!
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 
                 <div>
