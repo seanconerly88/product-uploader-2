@@ -698,14 +698,14 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
     }
     
     if (marketDataError) {
-      console.error('❌ [UPLOAD] Failed to save market data:', {
+      console.error('⚠️ [UPLOAD] Failed to save market data (non-fatal - continuing):', {
         error: marketDataError,
         message: marketDataError.message,
         details: marketDataError.details,
         hint: marketDataError.hint,
         code: marketDataError.code
       });
-      throw new Error(`Market data save failed: ${marketDataError.message}`);
+      // Don't throw - continue processing. Dashboard will show "-" for missing pricing data
     } else {
       console.log('✅ [UPLOAD] Market data saved successfully');
     }
