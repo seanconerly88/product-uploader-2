@@ -3,7 +3,10 @@
 
 export interface CompetitivePricingData {
   amazon: {
-    price: number | null;
+    price: number | null; // Average of bottom 5 prices
+    compare_at_price: number | null; // Average of top 5 prices
+    bottom_5_prices: number[];
+    top_5_prices: number[];
     prime_available: boolean | null;
     seller_type: string;
     rating: number | null;
@@ -12,6 +15,9 @@ export interface CompetitivePricingData {
     search_results_url: string;
   };
   ebay: {
+    price: number | null; // Average of bottom 5 prices
+    bottom_5_prices: number[];
+    top_5_prices: number[];
     new_price_range: {
       min: number | null;
       max: number | null;
@@ -71,7 +77,7 @@ export function mapCompetitivePricingToDatabase(
     // =====================================================
     // EBAY PRICING DATA  
     // =====================================================
-    ebay_price: competitive_pricing.ebay.recent_sold_average,
+    ebay_price: competitive_pricing.ebay.price,
     ebay_url: competitive_pricing.ebay.sold_listings_url || null,
     ebay_new_price_min: competitive_pricing.ebay.new_price_range?.min,
     ebay_new_price_max: competitive_pricing.ebay.new_price_range?.max,
@@ -92,7 +98,7 @@ export function mapCompetitivePricingToDatabase(
     // =====================================================
     // COMPETITIVE PRICING ANALYSIS
     // =====================================================
-    competitive_price: calculateRecommendedPrice(pricingData),
+    compare_at_price: competitive_pricing.amazon.compare_at_price || null,
     lowest_competitor_price: findLowestPrice(pricingData),
     highest_competitor_price: findHighestPrice(pricingData),
     average_competitor_price: calculateAveragePrice(pricingData),
@@ -271,8 +277,8 @@ export async function saveCompetitivePricingData(
       productId,
       msrp: pricingData.msrp,
       amazonPrice: pricingData.competitive_pricing.amazon.price,
-      ebayPrice: pricingData.competitive_pricing.ebay.recent_sold_average,
-      competitivePrice: mappedData.competitive_price
+      ebayPrice: pricingData.competitive_pricing.ebay.price,
+      compareAtPrice: mappedData.compare_at_price
     });
     
   } catch (error) {
@@ -289,7 +295,10 @@ export function exampleUsage() {
     msrp: 129.99,
     competitive_pricing: {
       amazon: {
-        price: 89.99,
+        price: 89.99, // Avg of bottom 5
+        compare_at_price: 119.99, // Avg of top 5
+        bottom_5_prices: [85.00, 87.50, 89.99, 92.00, 95.00],
+        top_5_prices: [129.99, 125.00, 119.99, 115.00, 110.00],
         prime_available: true,
         seller_type: "Amazon",
         rating: 4.5,
@@ -298,6 +307,9 @@ export function exampleUsage() {
         search_results_url: "https://amazon.com/s?k=product+name"
       },
       ebay: {
+        price: 58.50, // Avg of bottom 5
+        bottom_5_prices: [55.00, 56.00, 58.50, 60.00, 62.00],
+        top_5_prices: [85.00, 80.00, 75.00, 70.00, 65.00],
         new_price_range: {
           min: 75.00,
           max: 95.00
