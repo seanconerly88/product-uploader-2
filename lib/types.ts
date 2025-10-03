@@ -461,11 +461,7 @@ export type ProductCondition = "new" | "excellent" | "good" | "fair" | "poor";
 export type ItemCondition =
   | "new"
   | "open-box"
-  | "refurbished"
-  | "used-like-new"
-  | "used-good"
-  | "used-fair"
-  | "used-poor"
+  | "used"
   | "for-parts";
 
 export const PRODUCT_CONDITIONS: ProductCondition[] = [
@@ -479,11 +475,7 @@ export const PRODUCT_CONDITIONS: ProductCondition[] = [
 export const ITEM_CONDITIONS: { value: ItemCondition; label: string }[] = [
   { value: "new", label: "New" },
   { value: "open-box", label: "Open Box" },
-  { value: "refurbished", label: "Refurbished" },
-  { value: "used-like-new", label: "Used - Like New" },
-  { value: "used-good", label: "Used - Good" },
-  { value: "used-fair", label: "Used - Fair" },
-  { value: "used-poor", label: "Used - Poor" },
+  { value: "used", label: "Used" },
   { value: "for-parts", label: "For Parts or Not Working" },
 ];
 

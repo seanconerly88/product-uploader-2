@@ -420,7 +420,7 @@ function ImageStrip({ images }: { images: ProductImage[] }) {
 function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { product: Product; onUpdate: () => void; onPublish: (productId: string) => Promise<void>; onRetryProcessing: (productId: string) => Promise<void>; }) {
   const [images, setImages] = useState<ProductImage[]>([]);
   const [loadingImages, setLoadingImages] = useState<boolean>(false);
-  const [condition, setCondition] = useState(product.item_condition || 'Good');
+  const [condition, setCondition] = useState(product.item_condition || 'New');
   const [conditionDetails, setConditionDetails] = useState(product.condition_details || '');
 
   useEffect(() => {
