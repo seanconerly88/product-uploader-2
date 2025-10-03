@@ -29,6 +29,11 @@ interface SearchResult {
   manufacturer?: string;
   category?: string;
   condition?: string;
+  // Multiple pricing data for analysis
+  bottom_5_prices?: number[];
+  top_5_prices?: number[];
+  avg_bottom_5?: number;
+  avg_top_5?: number;
   // Raw API response for debugging and future use
   raw_data?: any;
 }
@@ -129,7 +134,7 @@ export class MarketplaceSearchService {
       ebayUrl.searchParams.append('keywords', query);
       ebayUrl.searchParams.append('itemFilter(0).name', 'Condition');
       ebayUrl.searchParams.append('itemFilter(0).value', this.mapConditionToEbay(condition));
-      ebayUrl.searchParams.append('paginationInput.entriesPerPage', maxResults.toString());
+      ebayUrl.searchParams.append('paginationInput.entriesPerPage', '20'); // Get more results for analysis
       ebayUrl.searchParams.append('sortOrder', 'BestMatch');
 
       const response = await fetch(ebayUrl.toString());
@@ -143,8 +148,42 @@ export class MarketplaceSearchService {
         return null;
       }
 
+      // Extract prices from all items
+      const allPrices: number[] = [];
+      items.forEach((item: any) => {
+        const price = parseFloat(item.sellingStatus?.[0]?.currentPrice?.[0]?.__value__);
+        if (price && price > 0) {
+          allPrices.push(price);
+        }
+      });
+      
+      if (allPrices.length === 0) {
+        console.warn(`⚠️ [EBAY-API] No valid prices found in search results`);
+        return null;
+      }
+      
+      // Sort prices ascending (low to high)
+      const sortedPrices = [...allPrices].sort((a, b) => a - b);
+      
+      // Get bottom 5 and top 5 prices
+      const bottom5 = sortedPrices.slice(0, 5);
+      const top5 = sortedPrices.slice(-5).reverse(); // Highest to lowest
+      
+      // Calculate averages
+      const avgBottom5 = bottom5.reduce((sum, p) => sum + p, 0) / bottom5.length;
+      const avgTop5 = top5.reduce((sum, p) => sum + p, 0) / top5.length;
+      
+      console.log(`💰 [EBAY-API] Pricing analysis:`, {
+        totalItems: items.length,
+        validPrices: allPrices.length,
+        bottom5,
+        avgBottom5: avgBottom5.toFixed(2),
+        top5,
+        avgTop5: avgTop5.toFixed(2)
+      });
+
       const firstItem = items[0];
-      console.log(`📊 [EBAY-API] First item data:`, JSON.stringify(firstItem, null, 2));
+      console.log(`📊 [EBAY-API] Primary item data:`, JSON.stringify(firstItem, null, 2));
       
       // Extract potential SKU/identifier fields from eBay data
       const extractEbaySKUFields = (itemData: any) => {
@@ -170,13 +209,18 @@ export class MarketplaceSearchService {
       const result: SearchResult = {
         platform: 'eBay',
         title: firstItem.title[0],
-        price: parseFloat(firstItem.sellingStatus[0].currentPrice[0].__value__),
+        price: avgBottom5, // Use average of bottom 5 as main price
         url: firstItem.viewItemURL[0],
         verified: true, // From official eBay API
         confidence: 0.95, // High confidence for API results
         seller_rating: firstItem.topRatedListing ? 5.0 : 4.0,
         availability: 'in_stock',
         last_updated: new Date().toISOString(),
+        // Multiple pricing data
+        bottom_5_prices: bottom5,
+        top_5_prices: top5,
+        avg_bottom_5: Math.round(avgBottom5 * 100) / 100,
+        avg_top_5: Math.round(avgTop5 * 100) / 100,
         ...skuFields,
         raw_data: firstItem // Store full response for analysis
       };
@@ -376,19 +420,50 @@ export class MarketplaceSearchService {
         return null;
       }
 
-      // Take the first (best match) product
-      const product = data.data.products[0];
+      // Extract prices from all products
+      const allPrices: number[] = [];
+      const products = data.data.products;
       
-      // Log full product data to identify available SKU fields
-      console.log(`📊 [AMAZON-RAPIDAPI] Full product data:`, JSON.stringify(product, null, 2));
+      products.forEach((prod: any, index: number) => {
+        const parsedPrice = this.parseAmazonPrice(prod.product_price || prod.price);
+        if (parsedPrice && parsedPrice > 0) {
+          allPrices.push(parsedPrice);
+        }
+      });
       
-      // Parse price from various possible formats
-      const price = this.parseAmazonPrice(product.product_price || product.price);
-      
-      if (!price || price === 0) {
-        console.warn(`⚠️ [AMAZON-RAPIDAPI] No valid price found for product: ${product.product_title}`);
+      if (allPrices.length === 0) {
+        console.warn(`⚠️ [AMAZON-RAPIDAPI] No valid prices found in search results`);
         return null;
       }
+      
+      // Sort prices ascending (low to high)
+      const sortedPrices = [...allPrices].sort((a, b) => a - b);
+      
+      // Get bottom 5 and top 5 prices
+      const bottom5 = sortedPrices.slice(0, 5);
+      const top5 = sortedPrices.slice(-5).reverse(); // Highest to lowest
+      
+      // Calculate averages
+      const avgBottom5 = bottom5.reduce((sum, p) => sum + p, 0) / bottom5.length;
+      const avgTop5 = top5.reduce((sum, p) => sum + p, 0) / top5.length;
+      
+      console.log(`💰 [AMAZON-RAPIDAPI] Pricing analysis:`, {
+        totalProducts: products.length,
+        validPrices: allPrices.length,
+        bottom5,
+        avgBottom5: avgBottom5.toFixed(2),
+        top5,
+        avgTop5: avgTop5.toFixed(2)
+      });
+
+      // Take the first (best match) product for metadata
+      const product = products[0];
+      
+      // Log full product data to identify available SKU fields
+      console.log(`📊 [AMAZON-RAPIDAPI] Primary product data:`, JSON.stringify(product, null, 2));
+      
+      // Use average of bottom 5 as the main price
+      const price = avgBottom5;
 
       // Extract potential SKU/identifier fields
       const extractSKUFields = (productData: any) => {
@@ -421,6 +496,11 @@ export class MarketplaceSearchService {
         seller_rating: parseFloat(product.product_star_rating || product.rating || '4.0'),
         availability: product.is_prime ? 'in_stock' : 'limited',
         last_updated: new Date().toISOString(),
+        // Multiple pricing data
+        bottom_5_prices: bottom5,
+        top_5_prices: top5,
+        avg_bottom_5: Math.round(avgBottom5 * 100) / 100,
+        avg_top_5: Math.round(avgTop5 * 100) / 100,
         ...skuFields,
         raw_data: product // Store full response for analysis
       };
