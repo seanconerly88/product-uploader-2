@@ -150,19 +150,18 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
     }
 
     const { error } = await supabase
-      .from('market_research_data')
-      .upsert({
-        product_id: product.id,
+      .from('products')
+      .update({
         selling_price: priceValue,
         updated_at: new Date().toISOString()
-      }, {
-        onConflict: 'product_id'
-      });
+      })
+      .eq('id', product.id);
 
     if (!error) {
       onUpdate();
       setIsEditingPrice(false);
     } else {
+      console.error('Failed to update selling price:', error);
       alert('Failed to update selling price');
     }
   };
