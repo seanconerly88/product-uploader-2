@@ -344,13 +344,31 @@ Return ONLY valid JSON without any explanatory text, comments, or markdown forma
     });
   }
 
-  async analyzePackagingImages(imageBuffers: Buffer[]): Promise<ComprehensiveProductAnalysis> {
+  async analyzePackagingImages(imageBuffers: Buffer[], productHints?: { productName?: string; modelNumber?: string }): Promise<ComprehensiveProductAnalysis> {
     return retryWithBackoff(async () => {
       try {
         // Fetch WooCommerce categories for selection
         const categories = await fetchWooCommerceCategories();
         
         const content: ContentBlockParam[] = [];
+        
+        // Add product hints if provided
+        if (productHints?.productName || productHints?.modelNumber) {
+          let hintsText = "**USER-PROVIDED PRODUCT HINTS (Use these to help identify the product):**\n";
+          if (productHints.productName) {
+            hintsText += `- Product Name: ${productHints.productName}\n`;
+          }
+          if (productHints.modelNumber) {
+            hintsText += `- Model Number: ${productHints.modelNumber}\n`;
+          }
+          hintsText += "\nUse these hints along with the images to accurately identify and research the product.\n\n";
+          
+          content.push({
+            type: "text",
+            text: hintsText,
+          });
+        }
+        
         imageBuffers.forEach((buffer, index) => {
           const mediaType = detectImageMediaType(buffer);
 

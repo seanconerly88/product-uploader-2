@@ -25,6 +25,7 @@ export function PhotoUpload() {
   const [uploading, setUploading] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [productName, setProductName] = useState<string>("");
   const [manualModelNumber, setManualModelNumber] = useState<string>("");
   const [productColor, setProductColor] = useState<string>("");
   const [noModelNumber, setNoModelNumber] = useState<boolean>(false);
@@ -361,6 +362,23 @@ export function PhotoUpload() {
             <div className="p-4 bg-blue-50 dark:bg-blue-500/10 rounded-lg border border-blue-200 dark:border-blue-500/20">
               <div className="space-y-4">
                 <div>
+                  <Label htmlFor="product-name" className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                    Product Name (Optional)
+                  </Label>
+                  <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                    Helps AI identify and research the product along with the model number
+                  </p>
+                  <Input
+                    id="product-name"
+                    value={productName}
+                    onChange={(e) => setProductName(e.target.value)}
+                    placeholder="e.g. Apple iPhone, Samsung TV, Sony Headphones, etc."
+                    className="bg-white dark:bg-white/5 mt-2"
+                    disabled={uploading}
+                  />
+                </div>
+
+                <div>
                   <div className="flex items-center justify-between mb-2">
                     <Label htmlFor="manual-model" className="text-sm font-medium text-blue-800 dark:text-blue-200">
                       Model Number {!noModelNumber && '*'}
@@ -596,6 +614,7 @@ export function PhotoUpload() {
         onClose={() => setIsDialogOpen(false)}
         onSuccess={handleSuccess}
         files={files}
+        productName={productName}
         manualModelNumber={manualModelNumber}
       />
     </div>

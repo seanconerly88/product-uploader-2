@@ -19,7 +19,7 @@ import {
 // PHASE 1: PRODUCT ANALYSIS (Using your existing AI services)
 // =====================================================
 
-export async function executePhase1Analysis(productId: string): Promise<void> {
+export async function executePhase1Analysis(productId: string, productHints?: { productName?: string; modelNumber?: string }): Promise<void> {
 
 
   try {
@@ -35,7 +35,7 @@ export async function executePhase1Analysis(productId: string): Promise<void> {
       .eq('phase_number', 1);
 
     // 2. Get images for analysis
-    const { data: images, error: imagesError } = await supabaseAdmin
+    const { data: images, error: imagesError} = await supabaseAdmin
       .from('product_images')
       .select('*')
       .eq('product_id', productId);
@@ -48,7 +48,7 @@ export async function executePhase1Analysis(productId: string): Promise<void> {
 
     // 3. Analyze images using the comprehensive Claude service (extracts dimensions, weight, specs)
     const imageBuffers = await convertImagesToBuffers(images);
-    const analysisResult = await claudeService.analyzePackagingImages(imageBuffers);
+    const analysisResult = await claudeService.analyzePackagingImages(imageBuffers, productHints);
 
     // 4. Save comprehensive analysis results to product_analysis_data table
     const { error: saveError } = await supabaseAdmin

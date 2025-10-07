@@ -69,11 +69,13 @@ export function useUploadProcess({
   isOpen,
   files,
   onSuccess,
+  productName,
   manualModelNumber,
 }: {
   isOpen: boolean;
   files: File[];
   onSuccess?: () => void;
+  productName?: string;
   manualModelNumber?: string;
 }) {
   const [state, setState] = useState<UploadState>(initialState);
@@ -190,6 +192,11 @@ export function useUploadProcess({
       filesToUpload.forEach((file) => {
         formData.append("images", file);
       });
+
+      // Include product name if provided
+      if (productName && productName.trim()) {
+        formData.append("productName", productName.trim());
+      }
 
       // Include manual model number if provided
       if (manualModelNumber && manualModelNumber.trim()) {
