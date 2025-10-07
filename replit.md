@@ -47,6 +47,12 @@ Preferred communication style: Simple, everyday language.
 - **Phase 3**: Dynamic pricing algorithms, content generation, SEO optimization
 - **Phase 4**: Multi-platform publishing preparation with WooCommerce integration
 
+### Weight Normalization (October 2025)
+- **Automatic Conversion**: All product weights automatically converted to pounds
+- **Ounce Detection**: System detects weights in ounces (oz) and converts to pounds (16 oz = 1 lb)
+- **Format Support**: Handles both numeric values and string formats like "7.27 oz" or "2.3 lbs"
+- **Consistent Storage**: All weights stored as numeric pounds in database for consistency
+
 ### Pricing Strategy (Updated October 2025)
 - **Amazon Price**: Average of bottom 5 prices from RapidAPI search results
 - **eBay Price**: Average of bottom 5 prices from eBay API search results

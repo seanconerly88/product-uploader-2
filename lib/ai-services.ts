@@ -610,8 +610,15 @@ Before submitting your response, verify:
 When you find dimension text like "5.9 inches", "7.6 inches", "2.3 lbs", etc., you MUST extract the numeric value:
 - "5.9 inches" → 5.9 (for width_inches/height_inches/depth_inches)
 - "2.3 lbs" → 2.3 (for weight_lbs)
+- "7.27 oz" → "7.27 oz" (for weight_lbs - include "oz" suffix, system will convert to pounds)
 - "15.2 cm" → 15.2 (for height_cm/width_cm/depth_cm)
 - "1.1 kg" → 1.1 (for weight_kg)
+
+**WEIGHT CONVERSION RULES:**
+- If weight is in OUNCES (oz): provide the value with "oz" suffix (e.g., "7.27 oz")
+- If weight is in POUNDS (lbs): provide numeric value only (e.g., 2.3)
+- The system will automatically convert ounces to pounds (16 oz = 1 lb)
+- ALWAYS include weight - never leave null if visible on package
 
 DO NOT leave dimension fields as null if you can see dimension text on the package or find them through web research.
 Parse ALL dimension strings to extract the numeric values only.

@@ -5,6 +5,45 @@ import { ComprehensiveProductAnalysis, SEOData } from './types';
 import { Product, MarketResearchData } from '../types/supabase';
 
 /**
+ * Converts weight to pounds if it's in ounces
+ * Handles both numeric values and string formats like "7.27 oz" or "2.3 lbs"
+ */
+function normalizeWeightToPounds(weight: number | string | null | undefined): number | null {
+  if (!weight) return null;
+  
+  // If it's already a number, assume it's in pounds
+  if (typeof weight === 'number') {
+    return weight;
+  }
+  
+  // If it's a string, parse it
+  const weightStr = weight.toString().toLowerCase().trim();
+  
+  // Extract numeric value
+  const numericMatch = weightStr.match(/[\d.]+/);
+  if (!numericMatch) return null;
+  
+  const numericValue = parseFloat(numericMatch[0]);
+  if (isNaN(numericValue)) return null;
+  
+  // Check if it's in ounces and convert to pounds
+  if (weightStr.includes('oz') || weightStr.includes('ounce')) {
+    console.log(`🔄 [WEIGHT] Converting ${numericValue} oz to pounds: ${(numericValue / 16).toFixed(2)} lbs`);
+    return numericValue / 16; // 16 ounces = 1 pound
+  }
+  
+  // If it contains 'lb' or 'pound', it's already in pounds
+  if (weightStr.includes('lb') || weightStr.includes('pound')) {
+    console.log(`✅ [WEIGHT] Already in pounds: ${numericValue} lbs`);
+    return numericValue;
+  }
+  
+  // If no unit specified, assume pounds (default)
+  console.log(`⚠️ [WEIGHT] No unit specified, assuming pounds: ${numericValue} lbs`);
+  return numericValue;
+}
+
+/**
  * Maps comprehensive analysis results to the products table fields
  */
 export function mapAnalysisToProductFields(
@@ -73,7 +112,7 @@ export function mapAnalysisToProductFields(
     width_inches: analysis.specifications?.width_inches,
     height_inches: analysis.specifications?.height_inches,
     depth_inches: analysis.specifications?.depth_inches,
-    weight_lbs: analysis.specifications?.weight_lbs,
+    weight_lbs: normalizeWeightToPounds(analysis.specifications?.weight_lbs),
     
     // ENHANCED: Map all technical details to existing technical_specs JSONB field
     technical_specs: {
@@ -190,9 +229,10 @@ export function mapAnalysisToMarketResearchFields(
     dimensions: analysis.specifications ? 
       `${analysis.specifications.height_inches}"H x ${analysis.specifications.width_inches}"W x ${analysis.specifications.depth_inches}"D` : 
       existingMarketData.dimensions,
-    weight: analysis.specifications?.weight_lbs ? 
-      `${analysis.specifications.weight_lbs} lbs` : 
-      existingMarketData.weight,
+    weight: (() => {
+      const weightInPounds = normalizeWeightToPounds(analysis.specifications?.weight_lbs);
+      return weightInPounds ? `${weightInPounds.toFixed(2)} lbs` : existingMarketData.weight;
+    })(),
   };
 }
 
