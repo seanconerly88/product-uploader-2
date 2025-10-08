@@ -158,7 +158,6 @@ export const createMarketResearchInsert = (params: {
   amazonPrice?: number | null;
   amazonUrl?: string | null;
   msrp?: number | null;
-  compareAtPrice?: number | null;
   brand?: string | null;
   category?: string | null;
   year?: string | null;
@@ -170,7 +169,6 @@ export const createMarketResearchInsert = (params: {
     
     // Core pricing data
     msrp: params.msrp || null,
-    compare_at_price: params.compareAtPrice || null,
     selling_price: null,
     
     // Amazon data

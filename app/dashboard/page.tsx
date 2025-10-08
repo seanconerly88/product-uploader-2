@@ -50,7 +50,6 @@ type Product = {
   msrp?: number | null;
   amazon_price?: number | null;
   ebay_price?: number | null;
-  compare_at_price?: number | null;
   selling_price?: number | null;
   // ENRICHED URL DATA - From API
   amazon_search_results_url?: string | null;
@@ -77,7 +76,6 @@ type MarketResearchData = {
   ebay_price: number | null;
   ebay_url: string | null;
   msrp: number | null;
-  compare_at_price: number | null;
   selling_price: number | null;
   amazon_prime_available: boolean | null;
   amazon_rating: number | null;
@@ -138,7 +136,7 @@ function FieldRow({
 
 function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () => void }) {
   // Use data directly from the API response instead of making separate queries
-  const hasMarketData = product.msrp || product.amazon_price || product.ebay_price || product.compare_at_price || product.selling_price;
+  const hasMarketData = product.msrp || product.amazon_price || product.ebay_price || product.selling_price;
   const [sellingPrice, setSellingPrice] = useState(product.selling_price?.toString() || '');
   const [isEditingPrice, setIsEditingPrice] = useState(false);
 
@@ -205,7 +203,6 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
         </div>
         <div>
           <FieldRow label="MSRP ($)" value={product.msrp ? Number(product.msrp).toFixed(2) : "—"} />
-          <FieldRow label="Compare At ($)" value={product.compare_at_price ? Number(product.compare_at_price).toFixed(2) : "—"} />
           
           <div className="grid grid-cols-12 gap-3 py-1.5">
             <div className="col-span-4 text-neutral-400 text-sm font-semibold">Selling Price ($)</div>
@@ -980,7 +977,7 @@ export default function Dashboard() {
                       )}
 
                       {/* PRICING DATA - Show enriched marketplace pricing */}
-                      {isCompleted && (product.msrp || product.amazon_price || product.ebay_price || product.compare_at_price) && (
+                      {isCompleted && (product.msrp || product.amazon_price || product.ebay_price) && (
                         <div className="flex flex-wrap gap-2 mt-3">
                           {product.msrp && (
                             <div className="px-2 py-1 bg-green-900/30 text-green-300 rounded text-xs">
@@ -995,11 +992,6 @@ export default function Dashboard() {
                           {product.ebay_price && (
                             <div className="px-2 py-1 bg-blue-900/30 text-blue-300 rounded text-xs">
                               eBay: ${Number(product.ebay_price).toFixed(2)}
-                            </div>
-                          )}
-                          {product.compare_at_price && (
-                            <div className="px-2 py-1 bg-purple-900/30 text-purple-300 rounded text-xs">
-                              Competitive: ${Number(product.compare_at_price).toFixed(2)}
                             </div>
                           )}
                         </div>
@@ -1160,14 +1152,6 @@ export default function Dashboard() {
                     <div className="text-sm text-neutral-400 mb-3">
                       Published on {new Date(product.publishedAt).toLocaleDateString()} at {new Date(product.publishedAt).toLocaleTimeString()}
                     </div>
-                    
-                    {/* Competitive Price */}
-                    {product.compare_at_price && (
-                      <div className="mb-3">
-                        <span className="text-neutral-400 text-sm">Competitive Price: </span>
-                        <span className="text-neutral-100 font-medium">${Number(product.compare_at_price).toFixed(2)}</span>
-                      </div>
-                    )}
                     
                     {/* Key Specs */}
                     {product.technical_specs && (() => {

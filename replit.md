@@ -56,10 +56,10 @@ Preferred communication style: Simple, everyday language.
 ### Pricing Strategy (Updated October 2025)
 - **Amazon Price**: Average of bottom 5 prices from RapidAPI search results
 - **eBay Price**: Average of bottom 5 prices from eBay API search results
-- **Compare At Price**: Average of top 5 Amazon prices (for displaying savings/comparison)
+- **MSRP**: Manufacturer's Suggested Retail Price from AI product research
 - **Selling Price**: Manual field editable by users - final price displayed on WooCommerce
 - **RapidAPI Integration**: Real-time marketplace data scraping for accurate multi-price analysis
-- **WooCommerce Pricing**: Uses "Compare At" as regular price and "Selling Price" as sale price
+- **WooCommerce Pricing**: Uses MSRP as regular price and "Selling Price" as sale price
 
 ## External Dependencies
 

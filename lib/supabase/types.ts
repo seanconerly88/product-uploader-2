@@ -239,7 +239,6 @@ export interface Database {
           msrp: number | null
           amazon_price: number | null
           amazon_link: string | null
-          compare_at_price: number | null
           specifications: ProductSpecifications
           market_research: MarketResearch
           suggested_price: number | null
@@ -281,7 +280,6 @@ export interface Database {
           msrp?: number | null
           amazon_price?: number | null
           amazon_link?: string | null
-          compare_at_price?: number | null
           specifications?: ProductSpecifications
           market_research?: MarketResearch
           suggested_price?: number | null
@@ -316,7 +314,6 @@ export interface Database {
           msrp?: number | null
           amazon_price?: number | null
           amazon_link?: string | null
-          compare_at_price?: number | null
           specifications?: ProductSpecifications
           market_research?: MarketResearch
           suggested_price?: number | null

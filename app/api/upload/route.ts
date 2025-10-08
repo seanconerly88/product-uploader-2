@@ -640,7 +640,6 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
       ebay_search_results_url: enrichData?.platforms?.ebay?.searchResultsUrl || null,
       ebay_sold_listings_url: enrichData?.platforms?.ebay?.soldListingsUrl || null,
       msrp: realMSRP,
-      compare_at_price: realCompetitivePrice,
       brand: enrichedBrand || 'Unknown',
       category: enrichedCategory || 'Electronics',
       year: enrichData?.yearReleased || new Date().getFullYear().toString(),
@@ -714,7 +713,6 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
     const productPricingUpdate = {
       // Real MSRP and competitive pricing from AI enrichment
       msrp: realMSRP,
-      compare_at_price: realCompetitivePrice,
       amazon_price: realAmazonPrice || platformPricingData?.amazon?.price || null,
       amazon_link: enrichData?.sources?.[0] || platformPricingData?.amazon?.url || null,
       
@@ -833,7 +831,6 @@ async function runPipelinePhasesInBackground({ product, productName, model, bran
 
     console.log('💰 [UPLOAD] Saving pricing + features data to products table:', {
       msrp: productPricingUpdate.msrp,
-      compare_at_price: productPricingUpdate.compare_at_price,
       amazon_price: productPricingUpdate.amazon_price,
       has_amazon_link: !!productPricingUpdate.amazon_link,
       key_features_count: productPricingUpdate.key_features?.length || 0,

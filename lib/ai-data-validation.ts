@@ -21,7 +21,6 @@ export interface MarketResearchValidationData {
   msrp?: number | null;
   amazon_price?: number | null;
   ebay_price?: number | null;
-  compare_at_price?: number | null;
   selling_price?: number | null;
   market_demand?: string | null;
   competitor_count?: number | null;

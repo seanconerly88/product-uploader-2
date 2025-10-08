@@ -92,7 +92,6 @@ export type MarketResearchData = {
   ebay_price: number | null;
   ebay_url: string | null;
   msrp: number | null;
-  compare_at_price: number | null;
   selling_price: number | null;
   brand: string | null;
   category: string | null;
