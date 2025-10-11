@@ -788,17 +788,12 @@ export default function Dashboard() {
     
     setIsPublishing(true);
     
-    // Simulate 5 second publishing process
-    await new Promise(resolve => setTimeout(resolve, 5000));
-    
-    // Move selected products to published
     const productsToPublish = processingProducts.filter(p => selectedProducts.has(p.id));
-    const publishedWithDate = productsToPublish.map(p => ({
-      ...p,
-      publishedAt: new Date().toISOString()
-    }));
     
-    setPublishedProducts(prev => [...prev, ...publishedWithDate]);
+    for (const product of productsToPublish) {
+      await publishSingleProduct(product.id);
+    }
+    
     setSelectedProducts(new Set());
     setIsPublishing(false);
     
@@ -812,17 +807,69 @@ export default function Dashboard() {
     
     setIsPublishing(true);
     
-    // Simulate 5 second publishing process
-    await new Promise(resolve => setTimeout(resolve, 5000));
-    
-    // Move the product to published
-    const publishedWithDate = {
-      ...product,
-      publishedAt: new Date().toISOString()
-    };
-    
-    setPublishedProducts(prev => [...prev, publishedWithDate]);
-    setIsPublishing(false);
+    try {
+      // Fetch product images
+      const { data: images } = await supabase
+        .from('product_images')
+        .select('image_url')
+        .eq('product_id', productId)
+        .order('is_primary', { ascending: false });
+
+      const imageUrls = images?.map(img => img.image_url) || [];
+
+      // Prepare product data for WooCommerce
+      const publishData = {
+        platform: 'wordpress',
+        data: {
+          title: product.seo_title || product.name || 'Untitled Product',
+          description: product.description || '',
+          price: product.selling_price || product.msrp || 0,
+          sku: product.sku || '',
+          condition: product.item_condition || 'New',
+          brand: product.brand || '',
+          categories: product.category ? [product.category] : [],
+          tags: product.keywords || [],
+          images: imageUrls,
+          specifications: {},
+          stockQuantity: 1,
+          status: 'draft' // Always draft
+        }
+      };
+
+      // Call WooCommerce API
+      const response = await fetch('/api/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(publishData)
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to publish to WooCommerce');
+      }
+
+      const result = await response.json();
+
+      if (result.success) {
+        // Update product status to 'published' in database
+        await supabase
+          .from('products')
+          .update({ 
+            status: 'published',
+            published_at: new Date().toISOString(),
+            woocommerce_id: result.productId,
+            woocommerce_url: result.productUrl
+          })
+          .eq('id', productId);
+
+        // Show success message
+        console.log(`✅ Product published to WooCommerce as DRAFT: ${result.productUrl}`);
+      }
+    } catch (error) {
+      console.error('Error publishing product:', error);
+      alert('Failed to publish product to WooCommerce. Please check your credentials and try again.');
+    } finally {
+      setIsPublishing(false);
+    }
   };
 
   // Retry processing function
