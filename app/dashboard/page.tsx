@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { useProducts } from "@/lib/supabase/hooks";
 import { MainLayout } from "@/components/main-layout";
@@ -139,7 +139,15 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
   // Use data directly from the API response instead of making separate queries
   const hasMarketData = product.msrp || product.amazon_price || product.ebay_price || product.selling_price;
   const [sellingPrice, setSellingPrice] = useState(product.selling_price?.toString() || '');
-  const [saveTimeoutId, setSaveTimeoutId] = useState<NodeJS.Timeout | null>(null);
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const updateSellingPrice = async () => {
     const priceValue = parseFloat(sellingPrice);
@@ -165,15 +173,13 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
   const debouncedAutoSavePrice = (value: string) => {
     setSellingPrice(value);
     
-    if (saveTimeoutId) {
-      clearTimeout(saveTimeoutId);
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
     }
 
-    const timeoutId = setTimeout(() => {
+    saveTimeoutRef.current = setTimeout(() => {
       updateSellingPrice();
     }, 1000);
-
-    setSaveTimeoutId(timeoutId);
   };
 
   if (!hasMarketData) {
@@ -237,7 +243,15 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
 
 function EditableDescription({ product, onUpdate }: { product: Product; onUpdate: () => void }) {
   const [description, setDescription] = useState(product.description || '');
-  const [saveTimeoutId, setSaveTimeoutId] = useState<NodeJS.Timeout | null>(null);
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const updateDescription = async () => {
     const { error } = await supabase
@@ -253,15 +267,13 @@ function EditableDescription({ product, onUpdate }: { product: Product; onUpdate
   const debouncedAutoSave = (value: string) => {
     setDescription(value);
     
-    if (saveTimeoutId) {
-      clearTimeout(saveTimeoutId);
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
     }
 
-    const timeoutId = setTimeout(() => {
+    saveTimeoutRef.current = setTimeout(() => {
       updateDescription();
     }, 1000);
-
-    setSaveTimeoutId(timeoutId);
   };
 
   return (
@@ -277,8 +289,16 @@ function EditableDescription({ product, onUpdate }: { product: Product; onUpdate
 function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: () => void }) {
   const [seoTitle, setSeoTitle] = useState(product.seo_title || '');
   const [metaDescription, setMetaDescription] = useState(product.meta_description || '');
-  const [saveTimeoutId, setSaveTimeoutId] = useState<NodeJS.Timeout | null>(null);
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
+  useEffect(() => {
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+    };
+  }, []);
+
   const seoData = {
     seo_title: product.seo_title,
     meta_description: product.meta_description,
@@ -304,15 +324,13 @@ function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: ()
     if (field === 'seo_title') setSeoTitle(value);
     if (field === 'meta_description') setMetaDescription(value);
     
-    if (saveTimeoutId) {
-      clearTimeout(saveTimeoutId);
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
     }
 
-    const timeoutId = setTimeout(() => {
+    saveTimeoutRef.current = setTimeout(() => {
       updateSEOField(field, value);
     }, 1000);
-
-    setSaveTimeoutId(timeoutId);
   };
 
   return (
@@ -474,7 +492,8 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
   const [conditionDetails, setConditionDetails] = useState(product.condition_details || '');
   const [sku, setSku] = useState(product.sku || '');
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const [saveTimeoutId, setSaveTimeoutId] = useState<NodeJS.Timeout | null>(null);
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const statusResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -496,6 +515,17 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
     return () => { mounted = false; };
   }, [product.id]);
 
+  useEffect(() => {
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+      if (statusResetTimeoutRef.current) {
+        clearTimeout(statusResetTimeoutRef.current);
+      }
+    };
+  }, []);
+
   const autoSave = async () => {
     setSaveStatus('saving');
     const { error } = await supabase
@@ -509,7 +539,10 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
 
     if (!error) {
       setSaveStatus('saved');
-      setTimeout(() => setSaveStatus('idle'), 2000);
+      if (statusResetTimeoutRef.current) {
+        clearTimeout(statusResetTimeoutRef.current);
+      }
+      statusResetTimeoutRef.current = setTimeout(() => setSaveStatus('idle'), 2000);
       onUpdate();
     } else {
       setSaveStatus('idle');
@@ -517,19 +550,17 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
   };
 
   const debouncedAutoSave = (field: 'condition' | 'conditionDetails' | 'sku', value: string) => {
-    if (saveTimeoutId) {
-      clearTimeout(saveTimeoutId);
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
     }
 
     if (field === 'condition') setCondition(value);
     if (field === 'conditionDetails') setConditionDetails(value);
     if (field === 'sku') setSku(value);
 
-    const timeoutId = setTimeout(() => {
+    saveTimeoutRef.current = setTimeout(() => {
       autoSave();
     }, 1000);
-
-    setSaveTimeoutId(timeoutId);
   };
 
   return (
@@ -670,9 +701,9 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
                 type="button"
                 className="w-full px-4 py-2 rounded-md bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition disabled:bg-violet-800 disabled:cursor-not-allowed"
                 onClick={async () => {
-                  if (saveTimeoutId) {
-                    clearTimeout(saveTimeoutId);
-                    setSaveTimeoutId(null);
+                  if (saveTimeoutRef.current) {
+                    clearTimeout(saveTimeoutRef.current);
+                    saveTimeoutRef.current = null;
                     await autoSave();
                   }
                   await onPublish(product.id);
