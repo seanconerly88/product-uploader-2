@@ -61,6 +61,18 @@ Preferred communication style: Simple, everyday language.
 - **RapidAPI Integration**: Real-time marketplace data scraping for accurate multi-price analysis
 - **WooCommerce Pricing**: Uses MSRP as regular price and "Selling Price" as sale price
 
+### Product Management (Updated October 2025)
+- **SKU Field**: Added to Condition section for inventory tracking
+- **Autosave Functionality**: All editable fields automatically save after 1 second of inactivity
+  - Condition and Condition Details
+  - SKU
+  - Selling Price
+  - Product Description
+  - SEO Title and Meta Description
+- **Save Status Indicators**: Visual feedback shows "Saving..." and "Saved" states
+- **Publish Safeguard**: WooCommerce publish waits for pending autosaves to complete
+- **Memory Management**: Proper timeout cleanup prevents memory leaks on component unmount
+
 ## External Dependencies
 
 ### AI Services
