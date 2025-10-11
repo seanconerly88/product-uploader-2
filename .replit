@@ -41,6 +41,10 @@ externalPort = 3000
 localPort = 42347
 externalPort = 3001
 
+[[ports]]
+localPort = 46683
+externalPort = 3002
+
 [deployment]
 deploymentTarget = "autoscale"
 build = ["pnpm", "build"]
