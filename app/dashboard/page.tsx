@@ -22,6 +22,7 @@ type Product = {
   current_phase: number | null;
   item_condition?: string | null;
   condition_details?: string | null;
+  sku?: string | null;
   seo_title?: string | null;
   meta_description?: string | null;
   url_slug?: string | null;
@@ -490,6 +491,9 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
   const [loadingImages, setLoadingImages] = useState<boolean>(false);
   const [condition, setCondition] = useState(product.item_condition || 'New');
   const [conditionDetails, setConditionDetails] = useState(product.condition_details || '');
+  const [sku, setSku] = useState(product.sku || '');
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [saveTimeoutId, setSaveTimeoutId] = useState<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -511,18 +515,40 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
     return () => { mounted = false; };
   }, [product.id]);
 
-  const updateCondition = async () => {
+  const autoSave = async () => {
+    setSaveStatus('saving');
     const { error } = await supabase
       .from('products')
       .update({
         item_condition: condition,
-        condition_details: conditionDetails
+        condition_details: conditionDetails,
+        sku: sku
       })
       .eq('id', product.id);
 
     if (!error) {
+      setSaveStatus('saved');
+      setTimeout(() => setSaveStatus('idle'), 2000);
       onUpdate();
+    } else {
+      setSaveStatus('idle');
     }
+  };
+
+  const debouncedAutoSave = (field: 'condition' | 'conditionDetails' | 'sku', value: string) => {
+    if (saveTimeoutId) {
+      clearTimeout(saveTimeoutId);
+    }
+
+    if (field === 'condition') setCondition(value);
+    if (field === 'conditionDetails') setConditionDetails(value);
+    if (field === 'sku') setSku(value);
+
+    const timeoutId = setTimeout(() => {
+      autoSave();
+    }, 1000);
+
+    setSaveTimeoutId(timeoutId);
   };
 
   return (
@@ -556,29 +582,58 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
           </div>
 
           <div className="space-y-2">
-            <SectionTitle>Condition</SectionTitle>
+            <div className="flex items-center justify-between">
+              <SectionTitle>Condition</SectionTitle>
+              {saveStatus === 'saving' && (
+                <span className="text-xs text-blue-400 flex items-center gap-1">
+                  <svg className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Saving...
+                </span>
+              )}
+              {saveStatus === 'saved' && (
+                <span className="text-xs text-green-400 flex items-center gap-1">
+                  <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  Saved
+                </span>
+              )}
+            </div>
             <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 space-y-3">
-              <div>
-                <label className="text-xs text-neutral-400 uppercase tracking-wide">Item Condition</label>
-                <select
-                  value={condition}
-                  onChange={(e) => setCondition(e.target.value)}
-                  onBlur={updateCondition}
-                  className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm"
-                >
-                  {ITEM_CONDITIONS.map((cond) => (
-                    <option key={cond.value} value={cond.label}>
-                      {cond.label}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-neutral-400 uppercase tracking-wide">Item Condition</label>
+                  <select
+                    value={condition}
+                    onChange={(e) => debouncedAutoSave('condition', e.target.value)}
+                    className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm"
+                  >
+                    {ITEM_CONDITIONS.map((cond) => (
+                      <option key={cond.value} value={cond.label}>
+                        {cond.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-neutral-400 uppercase tracking-wide">SKU</label>
+                  <input
+                    type="text"
+                    value={sku}
+                    onChange={(e) => debouncedAutoSave('sku', e.target.value)}
+                    placeholder="Enter SKU..."
+                    className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm"
+                  />
+                </div>
               </div>
               <div>
                 <label className="text-xs text-neutral-400 uppercase tracking-wide">Condition Details</label>
                 <textarea
                   value={conditionDetails}
-                  onChange={(e) => setConditionDetails(e.target.value)}
-                  onBlur={updateCondition}
+                  onChange={(e) => debouncedAutoSave('conditionDetails', e.target.value)}
                   placeholder="Describe the item's condition..."
                   className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-20 resize-none"
                 />

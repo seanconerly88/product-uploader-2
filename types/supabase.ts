@@ -46,6 +46,11 @@ export type Product = {
   documentation_data: Record<string, any>;
   visual_content_needs: Record<string, any>;
   analysis_metadata: Record<string, any>;
+  
+  // Condition and inventory fields
+  item_condition: string | null;
+  condition_details: string | null;
+  sku: string | null;
 };
 
 export type PipelinePhase = {
