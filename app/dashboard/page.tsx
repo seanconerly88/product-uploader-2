@@ -139,12 +139,11 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
   // Use data directly from the API response instead of making separate queries
   const hasMarketData = product.msrp || product.amazon_price || product.ebay_price || product.selling_price;
   const [sellingPrice, setSellingPrice] = useState(product.selling_price?.toString() || '');
-  const [isEditingPrice, setIsEditingPrice] = useState(false);
+  const [saveTimeoutId, setSaveTimeoutId] = useState<NodeJS.Timeout | null>(null);
 
   const updateSellingPrice = async () => {
     const priceValue = parseFloat(sellingPrice);
     if (isNaN(priceValue) || priceValue < 0) {
-      alert('Please enter a valid price');
       return;
     }
 
@@ -158,11 +157,23 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
 
     if (!error) {
       onUpdate();
-      setIsEditingPrice(false);
     } else {
       console.error('Failed to update selling price:', error);
-      alert('Failed to update selling price');
     }
+  };
+
+  const debouncedAutoSavePrice = (value: string) => {
+    setSellingPrice(value);
+    
+    if (saveTimeoutId) {
+      clearTimeout(saveTimeoutId);
+    }
+
+    const timeoutId = setTimeout(() => {
+      updateSellingPrice();
+    }, 1000);
+
+    setSaveTimeoutId(timeoutId);
   };
 
   if (!hasMarketData) {
@@ -208,42 +219,14 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
           <div className="grid grid-cols-12 gap-3 py-1.5">
             <div className="col-span-4 text-neutral-400 text-sm font-semibold">Selling Price ($)</div>
             <div className="col-span-8">
-              {isEditingPrice ? (
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={sellingPrice}
-                    onChange={(e) => setSellingPrice(e.target.value)}
-                    className="w-24 px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-neutral-100 text-sm"
-                    placeholder="0.00"
-                  />
-                  <button
-                    onClick={updateSellingPrice}
-                    className="px-2 py-1 text-xs bg-green-600 hover:bg-green-500 text-white rounded transition"
-                  >
-                    Save
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSellingPrice(product.selling_price?.toString() || '');
-                      setIsEditingPrice(false);
-                    }}
-                    className="px-2 py-1 text-xs bg-neutral-600 hover:bg-neutral-500 text-white rounded transition"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              ) : (
-                <div 
-                  onClick={() => setIsEditingPrice(true)} 
-                  className="cursor-pointer hover:bg-neutral-800/50 px-2 py-1 rounded transition text-sm text-neutral-100"
-                >
-                  {product.selling_price ? `${Number(product.selling_price).toFixed(2)}` : (
-                    <span className="opacity-60 italic">Click to set price...</span>
-                  )}
-                </div>
-              )}
+              <input
+                type="number"
+                step="0.01"
+                value={sellingPrice}
+                onChange={(e) => debouncedAutoSavePrice(e.target.value)}
+                className="w-full px-3 py-1.5 bg-neutral-800 border border-neutral-700 rounded text-neutral-100 text-sm"
+                placeholder="0.00"
+              />
             </div>
           </div>
         </div>
@@ -254,7 +237,7 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
 
 function EditableDescription({ product, onUpdate }: { product: Product; onUpdate: () => void }) {
   const [description, setDescription] = useState(product.description || '');
-  const [isEditing, setIsEditing] = useState(false);
+  const [saveTimeoutId, setSaveTimeoutId] = useState<NodeJS.Timeout | null>(null);
 
   const updateDescription = async () => {
     const { error } = await supabase
@@ -264,52 +247,37 @@ function EditableDescription({ product, onUpdate }: { product: Product; onUpdate
 
     if (!error) {
       onUpdate();
-      setIsEditing(false);
     }
   };
 
-  if (isEditing) {
-    return (
-      <div className="space-y-2">
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-24 resize-none"
-          placeholder="Enter product description..."
-        />
-        <div className="flex gap-2">
-          <button
-            onClick={updateDescription}
-            className="px-3 py-1 text-xs bg-green-600 hover:bg-green-500 text-white rounded-md transition"
-          >
-            Save
-          </button>
-          <button
-            onClick={() => {
-              setDescription(product.description || '');
-              setIsEditing(false);
-            }}
-            className="px-3 py-1 text-xs bg-neutral-600 hover:bg-neutral-500 text-white rounded-md transition"
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const debouncedAutoSave = (value: string) => {
+    setDescription(value);
+    
+    if (saveTimeoutId) {
+      clearTimeout(saveTimeoutId);
+    }
+
+    const timeoutId = setTimeout(() => {
+      updateDescription();
+    }, 1000);
+
+    setSaveTimeoutId(timeoutId);
+  };
 
   return (
-    <div onClick={() => setIsEditing(true)} className="cursor-pointer hover:bg-neutral-800/30 p-2 rounded transition">
-      <div className="text-sm text-neutral-100">
-        {description || <span className="opacity-60 italic">Click to add description...</span>}
-      </div>
-    </div>
+    <textarea
+      value={description}
+      onChange={(e) => debouncedAutoSave(e.target.value)}
+      className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-24 resize-none"
+      placeholder="Enter product description..."
+    />
   );
 }
 
 function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: () => void }) {
   const [seoTitle, setSeoTitle] = useState(product.seo_title || '');
   const [metaDescription, setMetaDescription] = useState(product.meta_description || '');
+  const [saveTimeoutId, setSaveTimeoutId] = useState<NodeJS.Timeout | null>(null);
   
   const seoData = {
     seo_title: product.seo_title,
@@ -332,6 +300,21 @@ function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: ()
     }
   };
 
+  const debouncedAutoSave = (field: 'seo_title' | 'meta_description', value: string) => {
+    if (field === 'seo_title') setSeoTitle(value);
+    if (field === 'meta_description') setMetaDescription(value);
+    
+    if (saveTimeoutId) {
+      clearTimeout(saveTimeoutId);
+    }
+
+    const timeoutId = setTimeout(() => {
+      updateSEOField(field, value);
+    }, 1000);
+
+    setSaveTimeoutId(timeoutId);
+  };
+
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
@@ -344,8 +327,7 @@ function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: ()
             <label className="text-xs text-neutral-400 uppercase tracking-wide">SEO Title</label>
             <textarea
               value={seoTitle}
-              onChange={(e) => setSeoTitle(e.target.value)}
-              onBlur={() => updateSEOField('seo_title', seoTitle)}
+              onChange={(e) => debouncedAutoSave('seo_title', e.target.value)}
               className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-16 resize-none"
               placeholder="Enter SEO title..."
             />
@@ -363,8 +345,7 @@ function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: ()
             <label className="text-xs text-neutral-400 uppercase tracking-wide">Meta Description</label>
             <textarea
               value={metaDescription}
-              onChange={(e) => setMetaDescription(e.target.value)}
-              onBlur={() => updateSEOField('meta_description', metaDescription)}
+              onChange={(e) => debouncedAutoSave('meta_description', e.target.value)}
               className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-20 resize-none"
               placeholder="Enter meta description..."
             />
@@ -687,10 +668,18 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
             <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 space-y-3">
               <button
                 type="button"
-                className="w-full px-4 py-2 rounded-md bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition"
-                onClick={() => onPublish(product.id)}
+                className="w-full px-4 py-2 rounded-md bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition disabled:bg-violet-800 disabled:cursor-not-allowed"
+                onClick={async () => {
+                  if (saveTimeoutId) {
+                    clearTimeout(saveTimeoutId);
+                    setSaveTimeoutId(null);
+                    await autoSave();
+                  }
+                  await onPublish(product.id);
+                }}
+                disabled={saveStatus === 'saving'}
               >
-                Publish to WooCommerce
+                {saveStatus === 'saving' ? 'Saving changes...' : 'Publish to WooCommerce'}
               </button>
               <button
                 type="button"
