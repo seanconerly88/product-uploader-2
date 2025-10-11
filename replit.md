@@ -73,6 +73,15 @@ Preferred communication style: Simple, everyday language.
 - **Publish Safeguard**: WooCommerce publish waits for pending autosaves to complete
 - **Memory Management**: Proper timeout cleanup prevents memory leaks on component unmount
 
+### WooCommerce Integration (October 2025)
+- **Draft Publishing**: All products published to WooCommerce are created as DRAFT status for review
+- **REST API**: Uses WooCommerce REST API v3 with consumer key/secret authentication
+- **Database Tracking**: Stores woocommerce_id, woocommerce_url, and published_at for each published product
+- **Image Handling**: Direct Supabase storage URLs used for product images (no WordPress media library)
+- **Product Data**: Includes title, description, price, SKU, condition, brand, categories, tags, images, and metadata
+- **Bulk Publishing**: Support for publishing multiple products simultaneously from dashboard
+- **Error Handling**: Graceful handling of missing optional fields (specifications, categories, tags)
+
 ## External Dependencies
 
 ### AI Services
