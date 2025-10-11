@@ -2,6 +2,27 @@ import { NextRequest } from "next/server";
 import { WordPressPublishData, PublishResponse } from "@/lib/types";
 import { createAPIResponse, APIError } from "@/lib/api-utils";
 
+// Helper function to fetch image from URL and convert to base64
+async function fetchImageAsBase64(imageUrl: string): Promise<string | null> {
+  try {
+    const response = await fetch(imageUrl);
+    if (!response.ok) {
+      console.error(`Failed to fetch image from ${imageUrl}: ${response.statusText}`);
+      return null;
+    }
+    
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const base64 = buffer.toString('base64');
+    
+    console.log(`✅ [IMAGE] Fetched and converted image to base64 (${(base64.length / 1024).toFixed(2)} KB)`);
+    return base64;
+  } catch (error) {
+    console.error(`Error fetching image from ${imageUrl}:`, error);
+    return null;
+  }
+}
+
 // Helper function to upload image to WordPress Media Library (based on working Go implementation)
 async function uploadImageToWordPress(
   base64Image: string,
@@ -110,16 +131,42 @@ async function publishToWordPress(
       `${WOOCOMMERCE_CONSUMER_KEY}:${WOOCOMMERCE_CONSUMER_SECRET}`
     ).toString("base64");
 
-    // Convert image URLs to WooCommerce format (use direct URLs from Supabase storage)
-    const imageUrls = data.images.map((imgUrl, index) => ({
-      src: imgUrl,
-      name: `${data.title} - Image ${index + 1}`,
-      alt: data.title
-    }));
+    // Upload images to WordPress Media Library
+    console.log(`🖼️ [PUBLISH] Uploading ${data.images.length} images to WordPress Media Library...`);
+    
+    const imageIds: { id: number }[] = [];
+    
+    for (let i = 0; i < data.images.length; i++) {
+      const imageUrl = data.images[i];
+      console.log(`📤 [IMAGE ${i + 1}/${data.images.length}] Fetching from Supabase: ${imageUrl}`);
+      
+      // Fetch image and convert to base64
+      const base64Image = await fetchImageAsBase64(imageUrl);
+      
+      if (base64Image) {
+        // Upload to WordPress Media Library
+        const mediaId = await uploadImageToWordPress(
+          base64Image,
+          `${data.title} - Image ${i + 1}`,
+          wcAuth,
+          WOOCOMMERCE_STORE_URL
+        );
+        
+        if (mediaId) {
+          imageIds.push({ id: mediaId });
+          console.log(`✅ [IMAGE ${i + 1}/${data.images.length}] Uploaded to WordPress Media Library (ID: ${mediaId})`);
+        } else {
+          console.warn(`⚠️ [IMAGE ${i + 1}/${data.images.length}] Failed to upload, skipping...`);
+        }
+      }
+    }
 
-    console.log(
-      `🖼️ [PUBLISH] Preparing ${imageUrls.length} images for WooCommerce...`
-    );
+    console.log(`🖼️ [PUBLISH] Successfully uploaded ${imageIds.length}/${data.images.length} images to WordPress`);
+    
+    // If no images were uploaded successfully, fall back to direct URLs
+    const productImages = imageIds.length > 0 
+      ? imageIds 
+      : data.images.map((imgUrl) => ({ src: imgUrl }));
 
     // Generate unique slug and SKU to prevent duplicates
     const timestamp = Date.now();
@@ -150,7 +197,7 @@ async function publishToWordPress(
       stock_status: "instock",
       categories: (data.categories || []).map((cat) => ({ name: cat })),
       tags: (data.tags || []).map((tag) => ({ name: tag })),
-      images: imageUrls,
+      images: productImages,
       meta_data: [
         { key: "_condition", value: data.condition || "New" },
         { key: "_brand", value: data.brand || "" },
