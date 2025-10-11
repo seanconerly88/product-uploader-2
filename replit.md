@@ -77,7 +77,11 @@ Preferred communication style: Simple, everyday language.
 - **Draft Publishing**: All products published to WooCommerce are created as DRAFT status for review
 - **REST API**: Uses WooCommerce REST API v3 with consumer key/secret authentication
 - **Database Tracking**: Stores woocommerce_id, woocommerce_url, and published_at for each published product
-- **Image Handling**: Direct Supabase storage URLs used for product images (no WordPress media library)
+- **Image Handling**: Images uploaded from Supabase to WordPress Media Library with correct MIME types
+  - Supports JPEG, PNG, WebP, and GIF formats
+  - MIME type detection from Content-Type headers with case normalization
+  - Per-image fallback to direct URLs if upload fails
+  - WordPress Media Library IDs used for successfully uploaded images
 - **Product Data**: Includes title, description, price, SKU, condition, brand, categories, tags, images, and metadata
 - **Bulk Publishing**: Support for publishing multiple products simultaneously from dashboard
 - **Error Handling**: Graceful handling of missing optional fields (specifications, categories, tags)
