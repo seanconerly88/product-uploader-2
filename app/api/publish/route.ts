@@ -148,18 +148,21 @@ async function publishToWordPress(
       manage_stock: true,
       stock_quantity: data.stockQuantity || 1,
       stock_status: "instock",
-      categories: data.categories.map((cat) => ({ name: cat })),
-      tags: data.tags.map((tag) => ({ name: tag })),
+      categories: (data.categories || []).map((cat) => ({ name: cat })),
+      tags: (data.tags || []).map((tag) => ({ name: tag })),
       images: imageUrls,
       meta_data: [
-        { key: "_condition", value: data.condition },
-        { key: "_brand", value: data.brand },
+        { key: "_condition", value: data.condition || "New" },
+        { key: "_brand", value: data.brand || "" },
         { key: "_flip_forge_processed", value: "true" },
         { key: "_processing_date", value: new Date().toISOString() },
-        ...Object.entries(data.specifications).map(([key, value]) => ({
-          key: `_spec_${key.toLowerCase().replace(/\s+/g, "_")}`,
-          value: value,
-        })),
+        ...(data.specifications && typeof data.specifications === 'object' 
+          ? Object.entries(data.specifications).map(([key, value]) => ({
+              key: `_spec_${key.toLowerCase().replace(/\s+/g, "_")}`,
+              value: value,
+            }))
+          : []
+        ),
       ],
     };
 
