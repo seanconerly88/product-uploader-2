@@ -2,8 +2,8 @@ import { NextRequest } from "next/server";
 import { WordPressPublishData, PublishResponse } from "@/lib/types";
 import { createAPIResponse, APIError } from "@/lib/api-utils";
 
-// Helper function to fetch image from URL and convert to base64
-async function fetchImageAsBase64(imageUrl: string): Promise<string | null> {
+// Helper function to fetch image from URL and convert to base64 with metadata
+async function fetchImageAsBase64(imageUrl: string): Promise<{ base64: string; mimeType: string; extension: string } | null> {
   try {
     const response = await fetch(imageUrl);
     if (!response.ok) {
@@ -11,12 +11,34 @@ async function fetchImageAsBase64(imageUrl: string): Promise<string | null> {
       return null;
     }
     
+    // Get the actual MIME type from response headers and normalize to lowercase
+    const contentType = response.headers.get('content-type') || '';
+    const normalizedMimeType = contentType.split(';')[0].trim().toLowerCase();
+    
+    // Determine file extension from MIME type
+    const extensionMap: Record<string, string> = {
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'image/gif': 'gif',
+    };
+    
+    // Check if we have a valid image MIME type
+    if (!normalizedMimeType || !normalizedMimeType.startsWith('image/') || !extensionMap[normalizedMimeType]) {
+      console.error(`❌ [IMAGE] Unsupported or missing MIME type: ${normalizedMimeType || 'none'}`);
+      return null;
+    }
+    
+    const mimeType = normalizedMimeType;
+    const extension = extensionMap[mimeType];
+    
     const arrayBuffer = await response.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
     const base64 = buffer.toString('base64');
     
-    console.log(`✅ [IMAGE] Fetched and converted image to base64 (${(base64.length / 1024).toFixed(2)} KB)`);
-    return base64;
+    console.log(`✅ [IMAGE] Fetched and converted image to base64 (${(base64.length / 1024).toFixed(2)} KB, type: ${mimeType})`);
+    return { base64, mimeType, extension };
   } catch (error) {
     console.error(`Error fetching image from ${imageUrl}:`, error);
     return null;
@@ -27,6 +49,8 @@ async function fetchImageAsBase64(imageUrl: string): Promise<string | null> {
 async function uploadImageToWordPress(
   base64Image: string,
   title: string,
+  mimeType: string,
+  extension: string,
   wpAuth: string,
   wpDomain: string
 ): Promise<number | null> {
@@ -34,10 +58,10 @@ async function uploadImageToWordPress(
     // Convert base64 to buffer
     const imageBuffer = Buffer.from(base64Image, "base64");
 
-    // Create form data for the image upload (matching Go multipart approach)
+    // Create form data for the image upload with correct MIME type
     const formData = new FormData();
-    const blob = new Blob([imageBuffer], { type: "image/jpeg" });
-    const filename = `${title.replace(/\s+/g, "-").toLowerCase()}.jpg`;
+    const blob = new Blob([imageBuffer], { type: mimeType });
+    const filename = `${title.replace(/\s+/g, "-").toLowerCase()}.${extension}`;
 
     formData.append("file", blob, filename);
 
@@ -134,39 +158,43 @@ async function publishToWordPress(
     // Upload images to WordPress Media Library
     console.log(`🖼️ [PUBLISH] Uploading ${data.images.length} images to WordPress Media Library...`);
     
-    const imageIds: { id: number }[] = [];
+    const productImages: { id?: number; src?: string }[] = [];
     
     for (let i = 0; i < data.images.length; i++) {
       const imageUrl = data.images[i];
       console.log(`📤 [IMAGE ${i + 1}/${data.images.length}] Fetching from Supabase: ${imageUrl}`);
       
-      // Fetch image and convert to base64
-      const base64Image = await fetchImageAsBase64(imageUrl);
+      // Fetch image and convert to base64 with metadata
+      const imageData = await fetchImageAsBase64(imageUrl);
       
-      if (base64Image) {
-        // Upload to WordPress Media Library
+      if (imageData) {
+        // Upload to WordPress Media Library with correct MIME type
         const mediaId = await uploadImageToWordPress(
-          base64Image,
+          imageData.base64,
           `${data.title} - Image ${i + 1}`,
+          imageData.mimeType,
+          imageData.extension,
           wcAuth,
           WOOCOMMERCE_STORE_URL
         );
         
         if (mediaId) {
-          imageIds.push({ id: mediaId });
+          productImages.push({ id: mediaId });
           console.log(`✅ [IMAGE ${i + 1}/${data.images.length}] Uploaded to WordPress Media Library (ID: ${mediaId})`);
         } else {
-          console.warn(`⚠️ [IMAGE ${i + 1}/${data.images.length}] Failed to upload, skipping...`);
+          // Fallback to direct URL for this specific image
+          console.warn(`⚠️ [IMAGE ${i + 1}/${data.images.length}] Upload failed, using direct URL fallback`);
+          productImages.push({ src: imageUrl });
         }
+      } else {
+        // Fallback to direct URL if fetch failed
+        console.warn(`⚠️ [IMAGE ${i + 1}/${data.images.length}] Fetch failed, using direct URL fallback`);
+        productImages.push({ src: imageUrl });
       }
     }
 
-    console.log(`🖼️ [PUBLISH] Successfully uploaded ${imageIds.length}/${data.images.length} images to WordPress`);
-    
-    // If no images were uploaded successfully, fall back to direct URLs
-    const productImages = imageIds.length > 0 
-      ? imageIds 
-      : data.images.map((imgUrl) => ({ src: imgUrl }));
+    const uploadedCount = productImages.filter(img => img.id).length;
+    console.log(`🖼️ [PUBLISH] Successfully uploaded ${uploadedCount}/${data.images.length} images to WordPress Media Library`);
 
     // Generate unique slug and SKU to prevent duplicates
     const timestamp = Date.now();
