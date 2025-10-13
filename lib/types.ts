@@ -84,6 +84,8 @@ export interface WebsitesAndDocumentation {
 
 export interface AmazonPricing {
   price: number | null;
+  bottom_5_prices: number[];
+  top_5_prices: number[];
   prime_available: boolean | null;
   seller_type: string;
   rating: number | null;
@@ -93,6 +95,9 @@ export interface AmazonPricing {
 }
 
 export interface EbayPricing_Comprehensive {
+  price: number | null;
+  bottom_5_prices: number[];
+  top_5_prices: number[];
   new_price_range: {
     min: number | null;
     max: number | null;

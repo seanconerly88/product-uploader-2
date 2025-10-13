@@ -18,6 +18,8 @@ export function convertComprehensiveAnalysisToCompetitivePricing(
     competitive_pricing: {
       amazon: {
         price: analysis.competitive_pricing?.amazon?.price || analysis.platforms?.amazon?.averagePrice || null,
+        bottom_5_prices: analysis.competitive_pricing?.amazon?.bottom_5_prices || [],
+        top_5_prices: analysis.competitive_pricing?.amazon?.top_5_prices || [],
         prime_available: analysis.competitive_pricing?.amazon?.prime_available || null,
         seller_type: analysis.competitive_pricing?.amazon?.seller_type || "",
         rating: analysis.competitive_pricing?.amazon?.rating || null,
@@ -26,6 +28,9 @@ export function convertComprehensiveAnalysisToCompetitivePricing(
         search_results_url: analysis.competitive_pricing?.amazon?.search_results_url || analysis.platforms?.amazon?.searchResultsUrl || ""
       },
       ebay: {
+        price: analysis.competitive_pricing?.ebay?.price || analysis.platforms?.ebay?.averagePrice || null,
+        bottom_5_prices: analysis.competitive_pricing?.ebay?.bottom_5_prices || [],
+        top_5_prices: analysis.competitive_pricing?.ebay?.top_5_prices || [],
         new_price_range: {
           min: analysis.competitive_pricing?.ebay?.new_price_range?.min || analysis.platforms?.ebay?.priceRange?.low || null,
           max: analysis.competitive_pricing?.ebay?.new_price_range?.max || analysis.platforms?.ebay?.priceRange?.high || null
