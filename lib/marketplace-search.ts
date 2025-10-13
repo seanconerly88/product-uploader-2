@@ -206,16 +206,10 @@ export class MarketplaceSearchService {
 
       const skuFields = extractEbaySKUFields(firstItem);
 
-      // Use the price from the first (best match) item that we're linking to
-      const firstItemPrice = parseFloat(firstItem.sellingStatus?.[0]?.currentPrice?.[0]?.__value__);
-      const ebayPrice = firstItemPrice || avgBottom5; // Fallback to average if first item has no price
-      
-      console.log(`💰 [EBAY-API] Using price from linked item: $${ebayPrice.toFixed(2)} (first item price, not average)`);
-
       const result: SearchResult = {
         platform: 'eBay',
         title: firstItem.title[0],
-        price: ebayPrice, // Use price from the first item we're linking to
+        price: avgBottom5, // Use average of bottom 5 as main price
         url: firstItem.viewItemURL[0],
         verified: true, // From official eBay API
         confidence: 0.95, // High confidence for API results
@@ -468,11 +462,8 @@ export class MarketplaceSearchService {
       // Log full product data to identify available SKU fields
       console.log(`📊 [AMAZON-RAPIDAPI] Primary product data:`, JSON.stringify(product, null, 2));
       
-      // Use the price from the first (best match) product that we're linking to
-      const firstProductPrice = this.parseAmazonPrice(product.product_price || product.price);
-      const price = firstProductPrice || avgBottom5; // Fallback to average if first product has no price
-      
-      console.log(`💰 [AMAZON-RAPIDAPI] Using price from linked product: $${price.toFixed(2)} (first product price, not average)`);
+      // Use average of bottom 5 as the main price
+      const price = avgBottom5;
 
       // Extract potential SKU/identifier fields
       const extractSKUFields = (productData: any) => {
