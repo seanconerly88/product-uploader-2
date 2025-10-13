@@ -17,7 +17,11 @@ export function convertComprehensiveAnalysisToCompetitivePricing(
     // Use the competitive pricing data from the analysis
     competitive_pricing: {
       amazon: {
-        price: analysis.competitive_pricing?.amazon?.price || analysis.platforms?.amazon?.averagePrice || null,
+        // Use lowest price: competitive_pricing.price OR first item from bottom_5_prices OR legacy averagePrice as last resort
+        price: analysis.competitive_pricing?.amazon?.price || 
+               analysis.competitive_pricing?.amazon?.bottom_5_prices?.[0] || 
+               analysis.platforms?.amazon?.averagePrice || 
+               null,
         bottom_5_prices: analysis.competitive_pricing?.amazon?.bottom_5_prices || [],
         top_5_prices: analysis.competitive_pricing?.amazon?.top_5_prices || [],
         prime_available: analysis.competitive_pricing?.amazon?.prime_available || null,
@@ -28,7 +32,11 @@ export function convertComprehensiveAnalysisToCompetitivePricing(
         search_results_url: analysis.competitive_pricing?.amazon?.search_results_url || analysis.platforms?.amazon?.searchResultsUrl || ""
       },
       ebay: {
-        price: analysis.competitive_pricing?.ebay?.price || analysis.platforms?.ebay?.averagePrice || null,
+        // Use lowest price: competitive_pricing.price OR first item from bottom_5_prices OR legacy averagePrice as last resort
+        price: analysis.competitive_pricing?.ebay?.price || 
+               analysis.competitive_pricing?.ebay?.bottom_5_prices?.[0] || 
+               analysis.platforms?.ebay?.averagePrice || 
+               null,
         bottom_5_prices: analysis.competitive_pricing?.ebay?.bottom_5_prices || [],
         top_5_prices: analysis.competitive_pricing?.ebay?.top_5_prices || [],
         new_price_range: {
