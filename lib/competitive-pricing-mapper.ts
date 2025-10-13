@@ -3,7 +3,7 @@
 
 export interface CompetitivePricingData {
   amazon: {
-    price: number | null; // Average of bottom 5 prices
+    price: number | null; // Lowest price from marketplace search
     bottom_5_prices: number[];
     top_5_prices: number[];
     prime_available: boolean | null;
@@ -14,7 +14,7 @@ export interface CompetitivePricingData {
     search_results_url: string;
   };
   ebay: {
-    price: number | null; // Average of bottom 5 prices
+    price: number | null; // Lowest price from marketplace search
     bottom_5_prices: number[];
     top_5_prices: number[];
     new_price_range: {
@@ -292,7 +292,7 @@ export function exampleUsage() {
     msrp: 129.99,
     competitive_pricing: {
       amazon: {
-        price: 89.99, // Avg of bottom 5
+        price: 85.00, // Lowest price from marketplace
         bottom_5_prices: [85.00, 87.50, 89.99, 92.00, 95.00],
         top_5_prices: [129.99, 125.00, 119.99, 115.00, 110.00],
         prime_available: true,
@@ -303,7 +303,7 @@ export function exampleUsage() {
         search_results_url: "https://amazon.com/s?k=product+name"
       },
       ebay: {
-        price: 58.50, // Avg of bottom 5
+        price: 55.00, // Lowest price from marketplace
         bottom_5_prices: [55.00, 56.00, 58.50, 60.00, 62.00],
         top_5_prices: [85.00, 80.00, 75.00, 70.00, 65.00],
         new_price_range: {
