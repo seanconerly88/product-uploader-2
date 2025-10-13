@@ -54,12 +54,13 @@ Preferred communication style: Simple, everyday language.
 - **Consistent Storage**: All weights stored as numeric pounds in database for consistency
 
 ### Pricing Strategy (Updated October 2025)
-- **Amazon Price**: Average of bottom 5 prices from RapidAPI search results
-- **eBay Price**: Average of bottom 5 prices from eBay API search results
+- **Amazon Price**: Price from the specific product linked in "View on Amazon" button (first/best match from RapidAPI search)
+- **eBay Price**: Price from the specific item linked in "View on eBay" button (first/best match from eBay API search)
 - **MSRP**: Manufacturer's Suggested Retail Price from AI product research
 - **Selling Price**: Manual field editable by users - final price displayed on WooCommerce
 - **RapidAPI Integration**: Real-time marketplace data scraping for accurate multi-price analysis
 - **WooCommerce Pricing**: Uses MSRP as regular price and "Selling Price" as sale price
+- **Price Alignment**: Amazon/eBay prices now match the exact products shown in marketplace links (not averaged)
 
 ### Product Management (Updated October 2025)
 - **SKU Field**: Added to Condition section for inventory tracking
