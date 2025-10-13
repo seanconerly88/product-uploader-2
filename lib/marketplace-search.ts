@@ -172,17 +172,15 @@ export class MarketplaceSearchService {
       const bottom5 = sortedPrices.slice(0, 5);
       const top5 = sortedPrices.slice(-5).reverse(); // Highest to lowest
       
-      // Calculate averages
-      const avgBottom5 = bottom5.reduce((sum, p) => sum + p, 0) / bottom5.length;
-      const avgTop5 = top5.reduce((sum, p) => sum + p, 0) / top5.length;
+      // Use the lowest price
+      const lowestPrice = sortedPrices[0];
       
       console.log(`💰 [EBAY-API] Pricing analysis:`, {
         totalItems: items.length,
         validPrices: allPrices.length,
+        lowestPrice: lowestPrice.toFixed(2),
         bottom5,
-        avgBottom5: avgBottom5.toFixed(2),
-        top5,
-        avgTop5: avgTop5.toFixed(2)
+        top5
       });
 
       const firstItem = items[0];
@@ -218,7 +216,7 @@ export class MarketplaceSearchService {
       const result: SearchResult = {
         platform: 'eBay',
         title: firstItem.title[0],
-        price: avgBottom5, // Use average of bottom 5 as main price
+        price: lowestPrice, // Use lowest price
         url: firstItem.viewItemURL[0],
         verified: true, // From official eBay API
         confidence: 0.95, // High confidence for API results
@@ -228,8 +226,8 @@ export class MarketplaceSearchService {
         // Multiple pricing data
         bottom_5_prices: bottom5,
         top_5_prices: top5,
-        avg_bottom_5: Math.round(avgBottom5 * 100) / 100,
-        avg_top_5: Math.round(avgTop5 * 100) / 100,
+        avg_bottom_5: Math.round((bottom5.reduce((sum, p) => sum + p, 0) / bottom5.length) * 100) / 100,
+        avg_top_5: Math.round((top5.reduce((sum, p) => sum + p, 0) / top5.length) * 100) / 100,
         // Search URLs from SAME query used for pricing
         search_results_url: ebaySearchUrl,
         sold_listings_url: ebaySoldListingsUrl,
@@ -455,17 +453,15 @@ export class MarketplaceSearchService {
       const bottom5 = sortedPrices.slice(0, 5);
       const top5 = sortedPrices.slice(-5).reverse(); // Highest to lowest
       
-      // Calculate averages
-      const avgBottom5 = bottom5.reduce((sum, p) => sum + p, 0) / bottom5.length;
-      const avgTop5 = top5.reduce((sum, p) => sum + p, 0) / top5.length;
+      // Use the lowest price
+      const lowestPrice = sortedPrices[0];
       
       console.log(`💰 [AMAZON-RAPIDAPI] Pricing analysis:`, {
         totalProducts: products.length,
         validPrices: allPrices.length,
+        lowestPrice: lowestPrice.toFixed(2),
         bottom5,
-        avgBottom5: avgBottom5.toFixed(2),
-        top5,
-        avgTop5: avgTop5.toFixed(2)
+        top5
       });
 
       // Take the first (best match) product for metadata
@@ -474,8 +470,8 @@ export class MarketplaceSearchService {
       // Log full product data to identify available SKU fields
       console.log(`📊 [AMAZON-RAPIDAPI] Primary product data:`, JSON.stringify(product, null, 2));
       
-      // Use average of bottom 5 as the main price
-      const price = avgBottom5;
+      // Use the lowest price as the main price
+      const price = lowestPrice;
       
       // Generate Amazon search URL from the SAME query used for pricing
       const amazonSearchUrl = `https://www.amazon.com/s?k=${encodeURIComponent(searchQuery)}`;
@@ -515,8 +511,8 @@ export class MarketplaceSearchService {
         // Multiple pricing data
         bottom_5_prices: bottom5,
         top_5_prices: top5,
-        avg_bottom_5: Math.round(avgBottom5 * 100) / 100,
-        avg_top_5: Math.round(avgTop5 * 100) / 100,
+        avg_bottom_5: Math.round((bottom5.reduce((sum, p) => sum + p, 0) / bottom5.length) * 100) / 100,
+        avg_top_5: Math.round((top5.reduce((sum, p) => sum + p, 0) / top5.length) * 100) / 100,
         // Search URL from SAME query used for pricing
         search_results_url: amazonSearchUrl,
         ...skuFields,
