@@ -34,6 +34,9 @@ interface SearchResult {
   top_5_prices?: number[];
   avg_bottom_5?: number;
   avg_top_5?: number;
+  // Search results URL - links to the same search used for pricing
+  search_results_url?: string;
+  sold_listings_url?: string; // For eBay sold listings
   // Raw API response for debugging and future use
   raw_data?: any;
 }
@@ -185,6 +188,12 @@ export class MarketplaceSearchService {
       const firstItem = items[0];
       console.log(`📊 [EBAY-API] Primary item data:`, JSON.stringify(firstItem, null, 2));
       
+      // Generate eBay search URLs from the SAME query used for pricing
+      const ebaySearchUrl = `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(query)}`;
+      const ebaySoldListingsUrl = `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(query)}&LH_Sold=1&LH_Complete=1`;
+      console.log(`🔗 [EBAY-API] Generated search URL: ${ebaySearchUrl}`);
+      console.log(`🔗 [EBAY-API] Generated sold listings URL: ${ebaySoldListingsUrl}`);
+      
       // Extract potential SKU/identifier fields from eBay data
       const extractEbaySKUFields = (itemData: any) => {
         console.log(`🔍 [EBAY-API] Extracting SKU fields from eBay item...`);
@@ -221,6 +230,9 @@ export class MarketplaceSearchService {
         top_5_prices: top5,
         avg_bottom_5: Math.round(avgBottom5 * 100) / 100,
         avg_top_5: Math.round(avgTop5 * 100) / 100,
+        // Search URLs from SAME query used for pricing
+        search_results_url: ebaySearchUrl,
+        sold_listings_url: ebaySoldListingsUrl,
         ...skuFields,
         raw_data: firstItem // Store full response for analysis
       };
@@ -464,6 +476,10 @@ export class MarketplaceSearchService {
       
       // Use average of bottom 5 as the main price
       const price = avgBottom5;
+      
+      // Generate Amazon search URL from the SAME query used for pricing
+      const amazonSearchUrl = `https://www.amazon.com/s?k=${encodeURIComponent(searchQuery)}`;
+      console.log(`🔗 [AMAZON-RAPIDAPI] Generated search URL: ${amazonSearchUrl}`);
 
       // Extract potential SKU/identifier fields
       const extractSKUFields = (productData: any) => {
@@ -501,6 +517,8 @@ export class MarketplaceSearchService {
         top_5_prices: top5,
         avg_bottom_5: Math.round(avgBottom5 * 100) / 100,
         avg_top_5: Math.round(avgTop5 * 100) / 100,
+        // Search URL from SAME query used for pricing
+        search_results_url: amazonSearchUrl,
         ...skuFields,
         raw_data: product // Store full response for analysis
       };
