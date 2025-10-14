@@ -139,12 +139,17 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
   // Use data directly from the API response instead of making separate queries
   const hasMarketData = product.msrp || product.amazon_price || product.ebay_price || product.selling_price;
   const [sellingPrice, setSellingPrice] = useState(product.selling_price?.toString() || '');
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const statusResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     return () => {
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
+      }
+      if (statusResetTimeoutRef.current) {
+        clearTimeout(statusResetTimeoutRef.current);
       }
     };
   }, []);
@@ -155,6 +160,7 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
       return;
     }
 
+    setSaveStatus('saving');
     const { error } = await supabase
       .from('products')
       .update({
@@ -164,9 +170,15 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
       .eq('id', product.id);
 
     if (!error) {
+      setSaveStatus('saved');
+      if (statusResetTimeoutRef.current) {
+        clearTimeout(statusResetTimeoutRef.current);
+      }
+      statusResetTimeoutRef.current = setTimeout(() => setSaveStatus('idle'), 2000);
       onUpdate();
     } else {
       console.error('Failed to update selling price:', error);
+      setSaveStatus('idle');
     }
   };
 
@@ -223,7 +235,20 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
           <FieldRow label="MSRP ($)" value={product.msrp ? Number(product.msrp).toFixed(2) : "—"} />
           
           <div className="grid grid-cols-12 gap-3 py-1.5">
-            <div className="col-span-4 text-neutral-400 text-sm font-semibold">Selling Price ($)</div>
+            <div className="col-span-4 text-neutral-400 text-sm font-semibold flex items-center gap-2">
+              Selling Price ($)
+              {saveStatus === 'saving' && (
+                <svg className="animate-spin h-3 w-3 text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              )}
+              {saveStatus === 'saved' && (
+                <svg className="h-3 w-3 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              )}
+            </div>
             <div className="col-span-8">
               <input
                 type="number"
@@ -243,24 +268,37 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
 
 function EditableDescription({ product, onUpdate }: { product: Product; onUpdate: () => void }) {
   const [description, setDescription] = useState(product.description || '');
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const statusResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     return () => {
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
+      if (statusResetTimeoutRef.current) {
+        clearTimeout(statusResetTimeoutRef.current);
+      }
     };
   }, []);
 
   const updateDescription = async () => {
+    setSaveStatus('saving');
     const { error } = await supabase
       .from('products')
       .update({ description })
       .eq('id', product.id);
 
     if (!error) {
+      setSaveStatus('saved');
+      if (statusResetTimeoutRef.current) {
+        clearTimeout(statusResetTimeoutRef.current);
+      }
+      statusResetTimeoutRef.current = setTimeout(() => setSaveStatus('idle'), 2000);
       onUpdate();
+    } else {
+      setSaveStatus('idle');
     }
   };
 
@@ -277,24 +315,56 @@ function EditableDescription({ product, onUpdate }: { product: Product; onUpdate
   };
 
   return (
-    <textarea
-      value={description}
-      onChange={(e) => debouncedAutoSave(e.target.value)}
-      className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-24 resize-none"
-      placeholder="Enter product description..."
-    />
+    <div className="relative">
+      {saveStatus !== 'idle' && (
+        <div className="absolute top-2 right-2 z-10">
+          {saveStatus === 'saving' && (
+            <span className="text-xs text-blue-400 flex items-center gap-1">
+              <svg className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Saving...
+            </span>
+          )}
+          {saveStatus === 'saved' && (
+            <span className="text-xs text-green-400 flex items-center gap-1">
+              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+              Saved
+            </span>
+          )}
+        </div>
+      )}
+      <textarea
+        value={description}
+        onChange={(e) => debouncedAutoSave(e.target.value)}
+        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-24 resize-none"
+        placeholder="Enter product description..."
+      />
+    </div>
   );
 }
 
 function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: () => void }) {
   const [seoTitle, setSeoTitle] = useState(product.seo_title || '');
   const [metaDescription, setMetaDescription] = useState(product.meta_description || '');
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const titleTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const descTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const statusResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   useEffect(() => {
     return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
+      if (titleTimeoutRef.current) {
+        clearTimeout(titleTimeoutRef.current);
+      }
+      if (descTimeoutRef.current) {
+        clearTimeout(descTimeoutRef.current);
+      }
+      if (statusResetTimeoutRef.current) {
+        clearTimeout(statusResetTimeoutRef.current);
       }
     };
   }, []);
@@ -310,33 +380,67 @@ function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: ()
   const hasSeoData = seoData.seo_title || seoData.meta_description || seoData.url_slug || (seoData.keywords && seoData.keywords.length > 0);
 
   const updateSEOField = async (field: 'seo_title' | 'meta_description', value: string) => {
+    setSaveStatus('saving');
     const { error } = await supabase
       .from('products')
       .update({ [field]: value })
       .eq('id', product.id);
 
     if (!error) {
+      setSaveStatus('saved');
+      if (statusResetTimeoutRef.current) {
+        clearTimeout(statusResetTimeoutRef.current);
+      }
+      statusResetTimeoutRef.current = setTimeout(() => setSaveStatus('idle'), 2000);
       onGenerate();
+    } else {
+      setSaveStatus('idle');
     }
   };
 
   const debouncedAutoSave = (field: 'seo_title' | 'meta_description', value: string) => {
-    if (field === 'seo_title') setSeoTitle(value);
-    if (field === 'meta_description') setMetaDescription(value);
-    
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
+    if (field === 'seo_title') {
+      setSeoTitle(value);
+      if (titleTimeoutRef.current) {
+        clearTimeout(titleTimeoutRef.current);
+      }
+      titleTimeoutRef.current = setTimeout(() => {
+        updateSEOField('seo_title', value);
+      }, 1000);
     }
-
-    saveTimeoutRef.current = setTimeout(() => {
-      updateSEOField(field, value);
-    }, 1000);
+    
+    if (field === 'meta_description') {
+      setMetaDescription(value);
+      if (descTimeoutRef.current) {
+        clearTimeout(descTimeoutRef.current);
+      }
+      descTimeoutRef.current = setTimeout(() => {
+        updateSEOField('meta_description', value);
+      }, 1000);
+    }
   };
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <SectionTitle>SEO Analysis</SectionTitle>
+        {saveStatus === 'saving' && (
+          <span className="text-xs text-blue-400 flex items-center gap-1">
+            <svg className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Saving...
+          </span>
+        )}
+        {saveStatus === 'saved' && (
+          <span className="text-xs text-green-400 flex items-center gap-1">
+            <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+            Saved
+          </span>
+        )}
       </div>
       
       {hasSeoData ? (
