@@ -60,7 +60,7 @@ Preferred communication style: Simple, everyday language.
 - **Selling Price**: Manual field editable by users - final price displayed on WooCommerce
 - **RapidAPI Integration**: Real-time marketplace data scraping for accurate multi-price analysis
 - **WooCommerce Pricing**: Uses MSRP as regular price and "Selling Price" as sale price
-- **Marketplace URLs**: "View on Amazon/eBay" buttons use identical search queries as pricing for consistency
+- **Marketplace URLs**: "View on Amazon/eBay" buttons use actual product URLs from pricing API results for accuracy
 - **Price Analytics**: System tracks bottom 5 and top 5 prices for each marketplace (stored but lowest used for pricing)
 
 ### Product Management (Updated October 2025)
