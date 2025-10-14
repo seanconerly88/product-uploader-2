@@ -53,7 +53,9 @@ type Product = {
   ebay_price?: number | null;
   selling_price?: number | null;
   // ENRICHED URL DATA - From API
+  amazon_url?: string | null;
   amazon_search_results_url?: string | null;
+  ebay_url?: string | null;
   ebay_search_results_url?: string | null;
   // ENRICHED SEO DATA - From API
   seo_keywords?: string[] | null;
@@ -212,8 +214,8 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
           />
           <FieldRow 
             label="Amazon Link" 
-            value={product.amazon_search_results_url ? (
-              <a href={product.amazon_search_results_url} target="_blank" rel="noopener noreferrer" className="text-orange-400 hover:underline text-xs">
+            value={product.amazon_url ? (
+              <a href={product.amazon_url} target="_blank" rel="noopener noreferrer" className="text-orange-400 hover:underline text-xs">
                 View on Amazon
               </a>
             ) : "—"}
@@ -224,8 +226,8 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
           />
           <FieldRow 
             label="eBay Link" 
-            value={product.ebay_search_results_url ? (
-              <a href={product.ebay_search_results_url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline text-xs">
+            value={product.ebay_url ? (
+              <a href={product.ebay_url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline text-xs">
                 View on eBay
               </a>
             ) : "—"}
