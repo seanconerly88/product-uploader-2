@@ -482,6 +482,10 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
   const handleSave = async () => {
     setSaveStatus('saving');
     
+    console.log('💾 [SAVE] Starting save process');
+    console.log('💾 [SAVE] Current sellingPrice state:', sellingPrice);
+    console.log('💾 [SAVE] Original sellingPrice value:', originalValues.current.sellingPrice);
+    
     // Fetch latest product data to avoid overwriting server updates
     const { data: latestProduct, error: fetchError } = await supabase
       .from('products')
@@ -494,6 +498,8 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
       setSaveStatus('idle');
       return;
     }
+    
+    console.log('💾 [SAVE] Latest product selling_price from DB:', latestProduct?.selling_price);
     
     // Build update object with only fields that user actually edited
     const updates: any = { updated_at: new Date().toISOString() };
@@ -508,7 +514,11 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
       updates.sku = sku;
     }
     if (sellingPrice !== originalValues.current.sellingPrice) {
-      updates.selling_price = sellingPrice ? parseFloat(sellingPrice) : null;
+      const priceValue = sellingPrice ? parseFloat(sellingPrice) : null;
+      updates.selling_price = priceValue;
+      console.log('💾 [SAVE] Selling price changed! Will save:', priceValue);
+    } else {
+      console.log('💾 [SAVE] Selling price unchanged, skipping');
     }
     if (description !== originalValues.current.description) {
       updates.description = description;
@@ -520,20 +530,27 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
       updates.meta_description = metaDescription;
     }
     
+    console.log('💾 [SAVE] Updates to save:', updates);
+    
     const { error } = await supabase
       .from('products')
       .update(updates)
       .eq('id', product.id);
 
     if (!error) {
+      console.log('💾 [SAVE] Save successful!');
       setSaveStatus('saved');
       
       // Sync local state with latest server data (includes both user edits and server updates)
       const finalProduct = { ...latestProduct, ...updates };
+      console.log('💾 [SAVE] Final product selling_price:', finalProduct.selling_price);
+      
       setCondition(finalProduct.item_condition || 'New');
       setConditionDetails(finalProduct.condition_details || '');
       setSku(finalProduct.sku || '');
-      setSellingPrice(finalProduct.selling_price?.toString() || '');
+      const finalSellingPrice = finalProduct.selling_price?.toString() || '';
+      console.log('💾 [SAVE] Setting sellingPrice state to:', finalSellingPrice);
+      setSellingPrice(finalSellingPrice);
       setDescription(finalProduct.description || '');
       setSeoTitle(finalProduct.seo_title || '');
       setMetaDescription(finalProduct.meta_description || '');
@@ -548,6 +565,8 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
         seoTitle: finalProduct.seo_title || '',
         metaDescription: finalProduct.meta_description || ''
       };
+      
+      console.log('💾 [SAVE] Updated originalValues.current.sellingPrice to:', originalValues.current.sellingPrice);
       
       setTimeout(() => setSaveStatus('idle'), 2000);
       onUpdate();
