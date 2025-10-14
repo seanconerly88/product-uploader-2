@@ -47,17 +47,14 @@ type Product = {
   analysis_metadata?: any;
   error_message?: string | null;
   published_at?: string | null;
-  // ENRICHED PRICING DATA - From API
   msrp?: number | null;
   amazon_price?: number | null;
   ebay_price?: number | null;
   selling_price?: number | null;
-  // ENRICHED URL DATA - From API
   amazon_url?: string | null;
   amazon_search_results_url?: string | null;
   ebay_url?: string | null;
   ebay_search_results_url?: string | null;
-  // ENRICHED SEO DATA - From API
   seo_keywords?: string[] | null;
 };
 
@@ -137,64 +134,16 @@ function FieldRow({
   );
 }
 
-function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () => void }) {
-  // Use data directly from the API response instead of making separate queries
+function MarketResearch({ 
+  product, 
+  sellingPrice, 
+  onSellingPriceChange 
+}: { 
+  product: Product; 
+  sellingPrice: string;
+  onSellingPriceChange: (value: string) => void;
+}) {
   const hasMarketData = product.msrp || product.amazon_price || product.ebay_price || product.selling_price;
-  const [sellingPrice, setSellingPrice] = useState(product.selling_price?.toString() || '');
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const statusResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
-      if (statusResetTimeoutRef.current) {
-        clearTimeout(statusResetTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  const updateSellingPrice = async () => {
-    const priceValue = parseFloat(sellingPrice);
-    if (isNaN(priceValue) || priceValue < 0) {
-      return;
-    }
-
-    setSaveStatus('saving');
-    const { error } = await supabase
-      .from('products')
-      .update({
-        selling_price: priceValue,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', product.id);
-
-    if (!error) {
-      setSaveStatus('saved');
-      if (statusResetTimeoutRef.current) {
-        clearTimeout(statusResetTimeoutRef.current);
-      }
-      statusResetTimeoutRef.current = setTimeout(() => setSaveStatus('idle'), 2000);
-      onUpdate();
-    } else {
-      console.error('Failed to update selling price:', error);
-      setSaveStatus('idle');
-    }
-  };
-
-  const debouncedAutoSavePrice = (value: string) => {
-    setSellingPrice(value);
-    
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-
-    saveTimeoutRef.current = setTimeout(() => {
-      updateSellingPrice();
-    }, 1000);
-  };
 
   if (!hasMarketData) {
     return (
@@ -239,24 +188,13 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
           <div className="grid grid-cols-12 gap-3 py-1.5">
             <div className="col-span-4 text-neutral-400 text-sm font-semibold flex items-center gap-2">
               Selling Price ($)
-              {saveStatus === 'saving' && (
-                <svg className="animate-spin h-3 w-3 text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-              )}
-              {saveStatus === 'saved' && (
-                <svg className="h-3 w-3 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              )}
             </div>
             <div className="col-span-8">
               <input
                 type="number"
                 step="0.01"
                 value={sellingPrice}
-                onChange={(e) => debouncedAutoSavePrice(e.target.value)}
+                onChange={(e) => onSellingPriceChange(e.target.value)}
                 className="w-full px-3 py-1.5 bg-neutral-800 border border-neutral-700 rounded text-neutral-100 text-sm"
                 placeholder="0.00"
               />
@@ -268,109 +206,36 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
   );
 }
 
-function EditableDescription({ product, onUpdate }: { product: Product; onUpdate: () => void }) {
-  const [description, setDescription] = useState(product.description || '');
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const statusResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
-      if (statusResetTimeoutRef.current) {
-        clearTimeout(statusResetTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  const updateDescription = async () => {
-    setSaveStatus('saving');
-    const { error } = await supabase
-      .from('products')
-      .update({ description })
-      .eq('id', product.id);
-
-    if (!error) {
-      setSaveStatus('saved');
-      if (statusResetTimeoutRef.current) {
-        clearTimeout(statusResetTimeoutRef.current);
-      }
-      statusResetTimeoutRef.current = setTimeout(() => setSaveStatus('idle'), 2000);
-      onUpdate();
-    } else {
-      setSaveStatus('idle');
-    }
-  };
-
-  const debouncedAutoSave = (value: string) => {
-    setDescription(value);
-    
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-
-    saveTimeoutRef.current = setTimeout(() => {
-      updateDescription();
-    }, 1000);
-  };
-
+function EditableDescription({ 
+  description, 
+  onDescriptionChange 
+}: { 
+  description: string; 
+  onDescriptionChange: (value: string) => void;
+}) {
   return (
-    <div className="relative">
-      {saveStatus !== 'idle' && (
-        <div className="absolute top-2 right-2 z-10">
-          {saveStatus === 'saving' && (
-            <span className="text-xs text-blue-400 flex items-center gap-1">
-              <svg className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              Saving...
-            </span>
-          )}
-          {saveStatus === 'saved' && (
-            <span className="text-xs text-green-400 flex items-center gap-1">
-              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-              Saved
-            </span>
-          )}
-        </div>
-      )}
-      <textarea
-        value={description}
-        onChange={(e) => debouncedAutoSave(e.target.value)}
-        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-24 resize-none"
-        placeholder="Enter product description..."
-      />
-    </div>
+    <textarea
+      value={description}
+      onChange={(e) => onDescriptionChange(e.target.value)}
+      className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-24 resize-none"
+      placeholder="Enter product description..."
+    />
   );
 }
 
-function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: () => void }) {
-  const [seoTitle, setSeoTitle] = useState(product.seo_title || '');
-  const [metaDescription, setMetaDescription] = useState(product.meta_description || '');
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const titleTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const descTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const statusResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
-  useEffect(() => {
-    return () => {
-      if (titleTimeoutRef.current) {
-        clearTimeout(titleTimeoutRef.current);
-      }
-      if (descTimeoutRef.current) {
-        clearTimeout(descTimeoutRef.current);
-      }
-      if (statusResetTimeoutRef.current) {
-        clearTimeout(statusResetTimeoutRef.current);
-      }
-    };
-  }, []);
-
+function SEOAnalysis({ 
+  product, 
+  seoTitle, 
+  metaDescription, 
+  onSeoTitleChange, 
+  onMetaDescriptionChange 
+}: { 
+  product: Product; 
+  seoTitle: string;
+  metaDescription: string;
+  onSeoTitleChange: (value: string) => void;
+  onMetaDescriptionChange: (value: string) => void;
+}) {
   const seoData = {
     seo_title: product.seo_title,
     meta_description: product.meta_description,
@@ -381,68 +246,10 @@ function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: ()
   
   const hasSeoData = seoData.seo_title || seoData.meta_description || seoData.url_slug || (seoData.keywords && seoData.keywords.length > 0);
 
-  const updateSEOField = async (field: 'seo_title' | 'meta_description', value: string) => {
-    setSaveStatus('saving');
-    const { error } = await supabase
-      .from('products')
-      .update({ [field]: value })
-      .eq('id', product.id);
-
-    if (!error) {
-      setSaveStatus('saved');
-      if (statusResetTimeoutRef.current) {
-        clearTimeout(statusResetTimeoutRef.current);
-      }
-      statusResetTimeoutRef.current = setTimeout(() => setSaveStatus('idle'), 2000);
-      onGenerate();
-    } else {
-      setSaveStatus('idle');
-    }
-  };
-
-  const debouncedAutoSave = (field: 'seo_title' | 'meta_description', value: string) => {
-    if (field === 'seo_title') {
-      setSeoTitle(value);
-      if (titleTimeoutRef.current) {
-        clearTimeout(titleTimeoutRef.current);
-      }
-      titleTimeoutRef.current = setTimeout(() => {
-        updateSEOField('seo_title', value);
-      }, 1000);
-    }
-    
-    if (field === 'meta_description') {
-      setMetaDescription(value);
-      if (descTimeoutRef.current) {
-        clearTimeout(descTimeoutRef.current);
-      }
-      descTimeoutRef.current = setTimeout(() => {
-        updateSEOField('meta_description', value);
-      }, 1000);
-    }
-  };
-
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <SectionTitle>SEO Analysis</SectionTitle>
-        {saveStatus === 'saving' && (
-          <span className="text-xs text-blue-400 flex items-center gap-1">
-            <svg className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            Saving...
-          </span>
-        )}
-        {saveStatus === 'saved' && (
-          <span className="text-xs text-green-400 flex items-center gap-1">
-            <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-            Saved
-          </span>
-        )}
       </div>
       
       {hasSeoData ? (
@@ -451,7 +258,7 @@ function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: ()
             <label className="text-xs text-neutral-400 uppercase tracking-wide">SEO Title</label>
             <textarea
               value={seoTitle}
-              onChange={(e) => debouncedAutoSave('seo_title', e.target.value)}
+              onChange={(e) => onSeoTitleChange(e.target.value)}
               className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-16 resize-none"
               placeholder="Enter SEO title..."
             />
@@ -469,7 +276,7 @@ function SEOAnalysis({ product, onGenerate }: { product: Product; onGenerate: ()
             <label className="text-xs text-neutral-400 uppercase tracking-wide">Meta Description</label>
             <textarea
               value={metaDescription}
-              onChange={(e) => debouncedAutoSave('meta_description', e.target.value)}
+              onChange={(e) => onMetaDescriptionChange(e.target.value)}
               className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-20 resize-none"
               placeholder="Enter meta description..."
             />
@@ -594,12 +401,38 @@ function ImageStrip({ images }: { images: ProductImage[] }) {
 function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { product: Product; onUpdate: () => void; onPublish: (productId: string) => Promise<void>; onRetryProcessing: (productId: string) => Promise<void>; }) {
   const [images, setImages] = useState<ProductImage[]>([]);
   const [loadingImages, setLoadingImages] = useState<boolean>(false);
+  
   const [condition, setCondition] = useState(product.item_condition || 'New');
   const [conditionDetails, setConditionDetails] = useState(product.condition_details || '');
   const [sku, setSku] = useState(product.sku || '');
+  const [sellingPrice, setSellingPrice] = useState(product.selling_price?.toString() || '');
+  const [description, setDescription] = useState(product.description || '');
+  const [seoTitle, setSeoTitle] = useState(product.seo_title || '');
+  const [metaDescription, setMetaDescription] = useState(product.meta_description || '');
+  
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const statusResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const originalValues = useRef({
+    condition: product.item_condition || 'New',
+    conditionDetails: product.condition_details || '',
+    sku: product.sku || '',
+    sellingPrice: product.selling_price?.toString() || '',
+    description: product.description || '',
+    seoTitle: product.seo_title || '',
+    metaDescription: product.meta_description || ''
+  });
+
+  const isDirty = useMemo(() => {
+    return (
+      condition !== originalValues.current.condition ||
+      conditionDetails !== originalValues.current.conditionDetails ||
+      sku !== originalValues.current.sku ||
+      sellingPrice !== originalValues.current.sellingPrice ||
+      description !== originalValues.current.description ||
+      seoTitle !== originalValues.current.seoTitle ||
+      metaDescription !== originalValues.current.metaDescription
+    );
+  }, [condition, conditionDetails, sku, sellingPrice, description, seoTitle, metaDescription]);
 
   useEffect(() => {
     let mounted = true;
@@ -621,52 +454,107 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
     return () => { mounted = false; };
   }, [product.id]);
 
+  // Sync local state with product changes from realtime updates
   useEffect(() => {
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
-      if (statusResetTimeoutRef.current) {
-        clearTimeout(statusResetTimeoutRef.current);
-      }
-    };
-  }, []);
+    // Only update if user hasn't made unsaved changes (to preserve their work)
+    if (!isDirty) {
+      setCondition(product.item_condition || 'New');
+      setConditionDetails(product.condition_details || '');
+      setSku(product.sku || '');
+      setSellingPrice(product.selling_price?.toString() || '');
+      setDescription(product.description || '');
+      setSeoTitle(product.seo_title || '');
+      setMetaDescription(product.meta_description || '');
+      
+      // Update original values ref to match new product data
+      originalValues.current = {
+        condition: product.item_condition || 'New',
+        conditionDetails: product.condition_details || '',
+        sku: product.sku || '',
+        sellingPrice: product.selling_price?.toString() || '',
+        description: product.description || '',
+        seoTitle: product.seo_title || '',
+        metaDescription: product.meta_description || ''
+      };
+    }
+  }, [product, isDirty]);
 
-  const autoSave = async () => {
+  const handleSave = async () => {
     setSaveStatus('saving');
+    
+    // Fetch latest product data to avoid overwriting server updates
+    const { data: latestProduct, error: fetchError } = await supabase
+      .from('products')
+      .select('*')
+      .eq('id', product.id)
+      .single();
+    
+    if (fetchError) {
+      console.error('Failed to fetch latest product:', fetchError);
+      setSaveStatus('idle');
+      return;
+    }
+    
+    // Build update object with only fields that user actually edited
+    const updates: any = { updated_at: new Date().toISOString() };
+    
+    if (condition !== originalValues.current.condition) {
+      updates.item_condition = condition;
+    }
+    if (conditionDetails !== originalValues.current.conditionDetails) {
+      updates.condition_details = conditionDetails;
+    }
+    if (sku !== originalValues.current.sku) {
+      updates.sku = sku;
+    }
+    if (sellingPrice !== originalValues.current.sellingPrice) {
+      updates.selling_price = sellingPrice ? parseFloat(sellingPrice) : null;
+    }
+    if (description !== originalValues.current.description) {
+      updates.description = description;
+    }
+    if (seoTitle !== originalValues.current.seoTitle) {
+      updates.seo_title = seoTitle;
+    }
+    if (metaDescription !== originalValues.current.metaDescription) {
+      updates.meta_description = metaDescription;
+    }
+    
     const { error } = await supabase
       .from('products')
-      .update({
-        item_condition: condition,
-        condition_details: conditionDetails,
-        sku: sku
-      })
+      .update(updates)
       .eq('id', product.id);
 
     if (!error) {
       setSaveStatus('saved');
-      if (statusResetTimeoutRef.current) {
-        clearTimeout(statusResetTimeoutRef.current);
-      }
-      statusResetTimeoutRef.current = setTimeout(() => setSaveStatus('idle'), 2000);
+      
+      // Sync local state with latest server data (includes both user edits and server updates)
+      const finalProduct = { ...latestProduct, ...updates };
+      setCondition(finalProduct.item_condition || 'New');
+      setConditionDetails(finalProduct.condition_details || '');
+      setSku(finalProduct.sku || '');
+      setSellingPrice(finalProduct.selling_price?.toString() || '');
+      setDescription(finalProduct.description || '');
+      setSeoTitle(finalProduct.seo_title || '');
+      setMetaDescription(finalProduct.meta_description || '');
+      
+      // Update original values to reflect final saved state
+      originalValues.current = {
+        condition: finalProduct.item_condition || 'New',
+        conditionDetails: finalProduct.condition_details || '',
+        sku: finalProduct.sku || '',
+        sellingPrice: finalProduct.selling_price?.toString() || '',
+        description: finalProduct.description || '',
+        seoTitle: finalProduct.seo_title || '',
+        metaDescription: finalProduct.meta_description || ''
+      };
+      
+      setTimeout(() => setSaveStatus('idle'), 2000);
       onUpdate();
     } else {
+      console.error('Failed to save product:', error);
       setSaveStatus('idle');
     }
-  };
-
-  const debouncedAutoSave = (field: 'condition' | 'conditionDetails' | 'sku', value: string) => {
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-
-    if (field === 'condition') setCondition(value);
-    if (field === 'conditionDetails') setConditionDetails(value);
-    if (field === 'sku') setSku(value);
-
-    saveTimeoutRef.current = setTimeout(() => {
-      autoSave();
-    }, 1000);
   };
 
   return (
@@ -700,33 +588,14 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <SectionTitle>Condition</SectionTitle>
-              {saveStatus === 'saving' && (
-                <span className="text-xs text-blue-400 flex items-center gap-1">
-                  <svg className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  Saving...
-                </span>
-              )}
-              {saveStatus === 'saved' && (
-                <span className="text-xs text-green-400 flex items-center gap-1">
-                  <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                  Saved
-                </span>
-              )}
-            </div>
+            <SectionTitle>Condition</SectionTitle>
             <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-neutral-400 uppercase tracking-wide">Item Condition</label>
                   <select
                     value={condition}
-                    onChange={(e) => debouncedAutoSave('condition', e.target.value)}
+                    onChange={(e) => setCondition(e.target.value)}
                     className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm"
                   >
                     {ITEM_CONDITIONS.map((cond) => (
@@ -741,7 +610,7 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
                   <input
                     type="text"
                     value={sku}
-                    onChange={(e) => debouncedAutoSave('sku', e.target.value)}
+                    onChange={(e) => setSku(e.target.value)}
                     placeholder="Enter SKU..."
                     className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm"
                   />
@@ -751,7 +620,7 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
                 <label className="text-xs text-neutral-400 uppercase tracking-wide">Condition Details</label>
                 <textarea
                   value={conditionDetails}
-                  onChange={(e) => debouncedAutoSave('conditionDetails', e.target.value)}
+                  onChange={(e) => setConditionDetails(e.target.value)}
                   placeholder="Describe the item's condition..."
                   className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-20 resize-none"
                 />
@@ -761,13 +630,20 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
 
           <div className="space-y-2">
             <SectionTitle>Market Research</SectionTitle>
-            <MarketResearch product={product} onUpdate={onUpdate} />
+            <MarketResearch 
+              product={product} 
+              sellingPrice={sellingPrice}
+              onSellingPriceChange={setSellingPrice}
+            />
           </div>
 
           <div className="space-y-2">
             <SectionTitle>Description</SectionTitle>
             <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4">
-              <EditableDescription product={product} onUpdate={onUpdate} />
+              <EditableDescription 
+                description={description}
+                onDescriptionChange={setDescription}
+              />
             </div>
           </div>
 
@@ -798,26 +674,49 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
             <JsonToRows json={product.dimensions} />
           </div>
 
-          <SEOAnalysis product={product} onGenerate={onUpdate} />
+          <SEOAnalysis 
+            product={product} 
+            seoTitle={seoTitle}
+            metaDescription={metaDescription}
+            onSeoTitleChange={setSeoTitle}
+            onMetaDescriptionChange={setMetaDescription}
+          />
 
           <div className="space-y-2">
-            <SectionTitle>Publish</SectionTitle>
+            <SectionTitle>Actions</SectionTitle>
             <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4 space-y-3">
               <button
                 type="button"
-                className="w-full px-4 py-2 rounded-md bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition disabled:bg-violet-800 disabled:cursor-not-allowed"
+                className="w-full px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition disabled:bg-blue-800 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                onClick={handleSave}
+                disabled={!isDirty || saveStatus === 'saving'}
+              >
+                {saveStatus === 'saving' && (
+                  <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                )}
+                {saveStatus === 'saved' && (
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                )}
+                {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? 'Saved!' : isDirty ? 'Save Changes' : 'No Changes'}
+              </button>
+              
+              <button
+                type="button"
+                className="w-full px-4 py-2 rounded-md bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition disabled:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={async () => {
-                  if (saveTimeoutRef.current) {
-                    clearTimeout(saveTimeoutRef.current);
-                    saveTimeoutRef.current = null;
-                    await autoSave();
-                  }
                   await onPublish(product.id);
                 }}
-                disabled={saveStatus === 'saving'}
+                disabled={isDirty || saveStatus === 'saving'}
+                title={isDirty ? 'Please save changes before publishing' : ''}
               >
-                {saveStatus === 'saving' ? 'Saving changes...' : 'Publish to WooCommerce'}
+                {isDirty ? 'Save Before Publishing' : 'Publish to WooCommerce'}
               </button>
+              
               <button
                 type="button"
                 className="w-full px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-500 text-white text-sm font-medium transition"
@@ -837,13 +736,11 @@ export default function Dashboard() {
   const { products: realtimeProducts, loading } = useProducts();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   
-  // New state for tab management
   const [activeTab, setActiveTab] = useState<'processing' | 'published'>('processing');
   const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set());
   const [publishedProducts, setPublishedProducts] = useState<Array<Product & { publishedAt: string }>>([]);
   const [isPublishing, setIsPublishing] = useState(false);
 
-  // State for deleted products (frontend only - hidden from view)
   const [deletedProducts, setDeletedProducts] = useState<Set<string>>(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('deletedProducts');
@@ -855,8 +752,6 @@ export default function Dashboard() {
 
   const products = realtimeProducts as Product[];
   
-  // Filter products: processing = all unpublished products (including completed and failed), published = moved to published state
-  // Also filter out deleted products
   const processingStatuses = ['uploaded', 'processing', 'phase_1', 'phase_2', 'phase_3', 'phase_4', 'completed', 'error', 'failed'];
   const processingProducts = products.filter(p => 
     p.status && processingStatuses.includes(p.status) && !publishedProducts.some(pub => pub.id === p.id) && !deletedProducts.has(p.id)
@@ -864,10 +759,8 @@ export default function Dashboard() {
   const currentProducts = activeTab === 'processing' ? processingProducts : publishedProducts;
 
   const refreshProduct = async () => {
-    // Refresh products is handled by the useProducts hook
   };
 
-  // Selection handlers
   const toggleProductSelection = (productId: string) => {
     setSelectedProducts(prev => {
       const newSet = new Set(prev);
@@ -888,7 +781,6 @@ export default function Dashboard() {
     }
   };
 
-  // Publishing simulation
   const publishToWooCommerce = async () => {
     if (selectedProducts.size === 0) return;
     
@@ -902,11 +794,8 @@ export default function Dashboard() {
     
     setSelectedProducts(new Set());
     setIsPublishing(false);
-    
-    // User stays on Processing tab
   };
 
-  // Individual product publish function
   const publishSingleProduct = async (productId: string) => {
     const product = processingProducts.find(p => p.id === productId);
     if (!product) return;
@@ -914,7 +803,6 @@ export default function Dashboard() {
     setIsPublishing(true);
     
     try {
-      // Fetch product images
       const { data: images } = await supabase
         .from('product_images')
         .select('image_url')
@@ -923,7 +811,6 @@ export default function Dashboard() {
 
       const imageUrls = images?.map(img => img.image_url) || [];
 
-      // Prepare product data for WooCommerce
       const publishData = {
         platform: 'wordpress',
         data: {
@@ -938,11 +825,10 @@ export default function Dashboard() {
           images: imageUrls,
           specifications: {},
           stockQuantity: 1,
-          status: 'draft' // Always draft
+          status: 'draft'
         }
       };
 
-      // Call WooCommerce API
       const response = await fetch('/api/publish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -956,7 +842,6 @@ export default function Dashboard() {
       const result = await response.json();
 
       if (result.success) {
-        // Update product status to 'published' in database
         await supabase
           .from('products')
           .update({ 
@@ -967,7 +852,6 @@ export default function Dashboard() {
           })
           .eq('id', productId);
 
-        // Show success message
         console.log(`✅ Product published to WooCommerce as DRAFT: ${result.productUrl}`);
       }
     } catch (error) {
@@ -978,10 +862,8 @@ export default function Dashboard() {
     }
   };
 
-  // Retry processing function
   const retryProcessing = async (productId: string) => {
     try {
-      // Reset product status to restart processing
       const { error } = await supabase
         .from('products')
         .update({ 
@@ -993,13 +875,11 @@ export default function Dashboard() {
         .eq('id', productId);
 
       if (!error) {
-        // Trigger the processing pipeline by calling the upload API
         const response = await fetch(`/api/products/${productId}/retry`, {
           method: 'POST'
         });
         
         if (response.ok) {
-          // Refresh products to show the new status
           refreshProduct();
         }
       }
@@ -1008,7 +888,6 @@ export default function Dashboard() {
     }
   };
 
-  // Delete products from view (frontend only - doesn't affect backend)
   const handleDeleteProducts = () => {
     if (selectedProducts.size === 0) return;
     setShowDeleteConfirm(true);
@@ -1018,7 +897,6 @@ export default function Dashboard() {
     const newDeletedProducts = new Set([...deletedProducts, ...selectedProducts]);
     setDeletedProducts(newDeletedProducts);
     
-    // Save to localStorage
     if (typeof window !== 'undefined') {
       localStorage.setItem('deletedProducts', JSON.stringify([...newDeletedProducts]));
     }
@@ -1064,7 +942,6 @@ export default function Dashboard() {
             </p>
           </div>
 
-          {/* Tabs */}
           <div className="border-b border-neutral-700">
             <nav className="-mb-px flex space-x-8">
               <button
@@ -1090,7 +967,6 @@ export default function Dashboard() {
             </nav>
           </div>
 
-          {/* Processing Tab Action Buttons */}
           {activeTab === 'processing' && processingProducts.length > 0 && (
             <div className="flex items-center gap-3">
               <button
@@ -1158,7 +1034,6 @@ export default function Dashboard() {
 
               return (
                 <div key={product.id} className="rounded-xl ring-1 ring-neutral-700/50 bg-gradient-to-br from-neutral-900/80 to-neutral-950/90 shadow-lg overflow-hidden relative">
-                  {/* Checkbox for Processing tab */}
                   <div className="absolute top-4 left-4 z-10">
                     <input
                       type="checkbox"
@@ -1204,7 +1079,6 @@ export default function Dashboard() {
                         </div>
                       )}
 
-                      {/* PRICING DATA - Show enriched marketplace pricing */}
                       {isCompleted && (product.msrp || product.amazon_price || product.ebay_price) && (
                         <div className="flex flex-wrap gap-2 mt-3">
                           {product.msrp && (
@@ -1225,7 +1099,6 @@ export default function Dashboard() {
                         </div>
                       )}
 
-                      {/* MARKETPLACE LINKS - Show search results URLs */}
                       {isCompleted && (product.amazon_search_results_url || product.ebay_search_results_url) && (
                         <div className="flex flex-wrap gap-2 mt-2">
                           {product.amazon_search_results_url && (
@@ -1251,11 +1124,8 @@ export default function Dashboard() {
                         </div>
                       )}
 
-
-                      {/* SPECIFICATIONS & FEATURES - Show condensed technical info */}
                       {isCompleted && ((product.key_features?.length || 0) > 0 || product.technical_specs || product.dimensions) && (
                         <div className="mt-3 space-y-2">
-                          {/* Key Features */}
                           {(product.key_features?.length || 0) > 0 && (
                             <div className="text-xs">
                               <span className="text-neutral-400">Features:</span>
@@ -1266,7 +1136,6 @@ export default function Dashboard() {
                             </div>
                           )}
                           
-                          {/* Key Dimensions */}
                           {product.dimensions && (() => {
                             try {
                               const dims = typeof product.dimensions === 'string' ? JSON.parse(product.dimensions) : product.dimensions;
@@ -1294,7 +1163,6 @@ export default function Dashboard() {
                             return null;
                           })()}
                           
-                          {/* Key Technical Specs */}
                           {product.technical_specs && (() => {
                             try {
                               const specs = typeof product.technical_specs === 'string' ? JSON.parse(product.technical_specs) : product.technical_specs;
@@ -1365,7 +1233,6 @@ export default function Dashboard() {
               );
             })}
             
-            {/* Published Tab - Simplified Cards */}
             {activeTab === 'published' && publishedProducts.map((product) => (
               <div key={product.id} className="rounded-xl ring-1 ring-neutral-700/50 bg-gradient-to-br from-neutral-900/80 to-neutral-950/90 shadow-lg overflow-hidden">
                 <div className="flex items-start justify-between gap-4 px-6 py-4 bg-neutral-800/30">
@@ -1381,7 +1248,6 @@ export default function Dashboard() {
                       Published on {new Date(product.publishedAt).toLocaleDateString()} at {new Date(product.publishedAt).toLocaleTimeString()}
                     </div>
                     
-                    {/* Key Specs */}
                     {product.technical_specs && (() => {
                       try {
                         const specs = typeof product.technical_specs === 'string' ? JSON.parse(product.technical_specs) : product.technical_specs;
@@ -1421,7 +1287,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Delete Confirmation Dialog */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-neutral-900 border border-neutral-700 rounded-lg p-6 max-w-md w-full mx-4">
