@@ -124,6 +124,7 @@ export async function GET(request: NextRequest) {
         msrp: marketEnrichment?.msrp || product.msrp,
         amazon_price: marketEnrichment?.amazon_price || product.amazon_price,
         ebay_price: marketEnrichment?.ebay_price || product.ebay_price,
+        selling_price: product.selling_price, // User-editable selling price
         
         // URL DATA - Add actual product URLs and search results URLs from market research
         amazon_url: marketEnrichment?.amazon_url || null,
@@ -140,6 +141,11 @@ export async function GET(request: NextRequest) {
         year_released: analysisEnrichment?.year_released || product.year_released,
         key_features_count: product.key_features_count,
         has_technical_specs: product.has_technical_specs,
+        
+        // PRODUCT CONDITION - User-editable fields
+        item_condition: product.item_condition,
+        condition_details: product.condition_details,
+        sku: product.sku,
         
         // SEO DATA - Prioritize seo_analysis_data table, fallback to products table
         seo_title: seoEnrichment?.seo_title || product.seo_title,
