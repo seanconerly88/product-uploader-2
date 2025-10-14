@@ -214,8 +214,8 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
           />
           <FieldRow 
             label="Amazon Link" 
-            value={product.amazon_url ? (
-              <a href={product.amazon_url} target="_blank" rel="noopener noreferrer" className="text-orange-400 hover:underline text-xs">
+            value={product.amazon_search_results_url ? (
+              <a href={product.amazon_search_results_url} target="_blank" rel="noopener noreferrer" className="text-orange-400 hover:underline text-xs">
                 View on Amazon
               </a>
             ) : "—"}
@@ -226,8 +226,8 @@ function MarketResearch({ product, onUpdate }: { product: Product; onUpdate: () 
           />
           <FieldRow 
             label="eBay Link" 
-            value={product.ebay_url ? (
-              <a href={product.ebay_url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline text-xs">
+            value={product.ebay_search_results_url ? (
+              <a href={product.ebay_search_results_url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline text-xs">
                 View on eBay
               </a>
             ) : "—"}
