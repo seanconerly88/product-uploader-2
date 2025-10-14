@@ -125,8 +125,10 @@ export async function GET(request: NextRequest) {
         amazon_price: marketEnrichment?.amazon_price || product.amazon_price,
         ebay_price: marketEnrichment?.ebay_price || product.ebay_price,
         
-        // URL DATA - Add search results URLs from market research
+        // URL DATA - Add actual product URLs and search results URLs from market research
+        amazon_url: marketEnrichment?.amazon_url || null,
         amazon_search_results_url: marketEnrichment?.amazon_search_results_url || null,
+        ebay_url: marketEnrichment?.ebay_url || null,
         ebay_search_results_url: marketEnrichment?.ebay_search_results_url || null,
         
         // PRODUCT SPECIFICATIONS - Use products table fields (analysis enrichment tables are empty)
