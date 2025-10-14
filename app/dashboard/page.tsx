@@ -486,92 +486,103 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
     console.log('💾 [SAVE] Current sellingPrice state:', sellingPrice);
     console.log('💾 [SAVE] Original sellingPrice value:', originalValues.current.sellingPrice);
     
-    // Fetch latest product data to avoid overwriting server updates
-    const { data: latestProduct, error: fetchError } = await supabase
-      .from('products')
-      .select('*')
-      .eq('id', product.id)
-      .single();
-    
-    if (fetchError) {
-      console.error('Failed to fetch latest product:', fetchError);
-      setSaveStatus('idle');
-      return;
-    }
-    
-    console.log('💾 [SAVE] Latest product selling_price from DB:', latestProduct?.selling_price);
-    
-    // Build update object with only fields that user actually edited
-    const updates: any = { updated_at: new Date().toISOString() };
-    
-    if (condition !== originalValues.current.condition) {
-      updates.item_condition = condition;
-    }
-    if (conditionDetails !== originalValues.current.conditionDetails) {
-      updates.condition_details = conditionDetails;
-    }
-    if (sku !== originalValues.current.sku) {
-      updates.sku = sku;
-    }
-    if (sellingPrice !== originalValues.current.sellingPrice) {
-      const priceValue = sellingPrice ? parseFloat(sellingPrice) : null;
-      updates.selling_price = priceValue;
-      console.log('💾 [SAVE] Selling price changed! Will save:', priceValue);
-    } else {
-      console.log('💾 [SAVE] Selling price unchanged, skipping');
-    }
-    if (description !== originalValues.current.description) {
-      updates.description = description;
-    }
-    if (seoTitle !== originalValues.current.seoTitle) {
-      updates.seo_title = seoTitle;
-    }
-    if (metaDescription !== originalValues.current.metaDescription) {
-      updates.meta_description = metaDescription;
-    }
-    
-    console.log('💾 [SAVE] Updates to save:', updates);
-    
-    const { error } = await supabase
-      .from('products')
-      .update(updates)
-      .eq('id', product.id);
+    try {
+      // Fetch latest product data to avoid overwriting server updates
+      const { data: latestProduct, error: fetchError } = await supabase
+        .from('products')
+        .select('*')
+        .eq('id', product.id)
+        .single();
+      
+      if (fetchError) {
+        console.error('Failed to fetch latest product:', fetchError);
+        setSaveStatus('idle');
+        return;
+      }
+      
+      console.log('💾 [SAVE] Latest product selling_price from DB:', latestProduct?.selling_price);
+      
+      // Build update object with only fields that user actually edited
+      const updates: any = {};
+      
+      if (condition !== originalValues.current.condition) {
+        updates.item_condition = condition;
+      }
+      if (conditionDetails !== originalValues.current.conditionDetails) {
+        updates.condition_details = conditionDetails;
+      }
+      if (sku !== originalValues.current.sku) {
+        updates.sku = sku;
+      }
+      if (sellingPrice !== originalValues.current.sellingPrice) {
+        const priceValue = sellingPrice ? parseFloat(sellingPrice) : null;
+        updates.selling_price = priceValue;
+        console.log('💾 [SAVE] Selling price changed! Will save:', priceValue);
+      } else {
+        console.log('💾 [SAVE] Selling price unchanged, skipping');
+      }
+      if (description !== originalValues.current.description) {
+        updates.description = description;
+      }
+      if (seoTitle !== originalValues.current.seoTitle) {
+        updates.seo_title = seoTitle;
+      }
+      if (metaDescription !== originalValues.current.metaDescription) {
+        updates.meta_description = metaDescription;
+      }
+      
+      console.log('💾 [SAVE] Updates to save:', updates);
+      
+      // Save via API route with proper authentication
+      const response = await fetch(`/api/products/${product.id}/save`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updates),
+      });
 
-    if (!error) {
-      console.log('💾 [SAVE] Save successful!');
-      setSaveStatus('saved');
-      
-      // Sync local state with latest server data (includes both user edits and server updates)
-      const finalProduct = { ...latestProduct, ...updates };
-      console.log('💾 [SAVE] Final product selling_price:', finalProduct.selling_price);
-      
-      setCondition(finalProduct.item_condition || 'New');
-      setConditionDetails(finalProduct.condition_details || '');
-      setSku(finalProduct.sku || '');
-      const finalSellingPrice = finalProduct.selling_price?.toString() || '';
-      console.log('💾 [SAVE] Setting sellingPrice state to:', finalSellingPrice);
-      setSellingPrice(finalSellingPrice);
-      setDescription(finalProduct.description || '');
-      setSeoTitle(finalProduct.seo_title || '');
-      setMetaDescription(finalProduct.meta_description || '');
-      
-      // Update original values to reflect final saved state
-      originalValues.current = {
-        condition: finalProduct.item_condition || 'New',
-        conditionDetails: finalProduct.condition_details || '',
-        sku: finalProduct.sku || '',
-        sellingPrice: finalProduct.selling_price?.toString() || '',
-        description: finalProduct.description || '',
-        seoTitle: finalProduct.seo_title || '',
-        metaDescription: finalProduct.meta_description || ''
-      };
-      
-      console.log('💾 [SAVE] Updated originalValues.current.sellingPrice to:', originalValues.current.sellingPrice);
-      
-      setTimeout(() => setSaveStatus('idle'), 2000);
-      onUpdate();
-    } else {
-      console.error('Failed to save product:', error);
+      if (response.ok) {
+        const { product: savedProduct } = await response.json();
+        console.log('💾 [SAVE] Save successful!');
+        setSaveStatus('saved');
+        
+        // Sync local state with latest server data (includes both user edits and server updates)
+        const finalProduct = { ...latestProduct, ...updates };
+        console.log('💾 [SAVE] Final product selling_price:', finalProduct.selling_price);
+        
+        setCondition(finalProduct.item_condition || 'New');
+        setConditionDetails(finalProduct.condition_details || '');
+        setSku(finalProduct.sku || '');
+        const finalSellingPrice = finalProduct.selling_price?.toString() || '';
+        console.log('💾 [SAVE] Setting sellingPrice state to:', finalSellingPrice);
+        setSellingPrice(finalSellingPrice);
+        setDescription(finalProduct.description || '');
+        setSeoTitle(finalProduct.seo_title || '');
+        setMetaDescription(finalProduct.meta_description || '');
+        
+        // Update original values to reflect final saved state
+        originalValues.current = {
+          condition: finalProduct.item_condition || 'New',
+          conditionDetails: finalProduct.condition_details || '',
+          sku: finalProduct.sku || '',
+          sellingPrice: finalProduct.selling_price?.toString() || '',
+          description: finalProduct.description || '',
+          seoTitle: finalProduct.seo_title || '',
+          metaDescription: finalProduct.meta_description || ''
+        };
+        
+        console.log('💾 [SAVE] Updated originalValues.current.sellingPrice to:', originalValues.current.sellingPrice);
+        
+        setTimeout(() => setSaveStatus('idle'), 2000);
+        onUpdate();
+      } else {
+        const errorData = await response.json();
+        console.error('❌ [SAVE] Failed to save product:', errorData);
+        setSaveStatus('idle');
+      }
+    } catch (error) {
+      console.error('❌ [SAVE] Exception during save:', error);
       setSaveStatus('idle');
     }
   };
