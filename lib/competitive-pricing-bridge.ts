@@ -48,6 +48,7 @@ export function convertComprehensiveAnalysisToCompetitivePricing(
           max: analysis.competitive_pricing?.ebay?.used_price_range?.max || analysis.platforms?.ebay?.priceRange?.high || null
         },
         recent_sold_average: analysis.competitive_pricing?.ebay?.recent_sold_average || analysis.platforms?.ebay?.averagePrice || null,
+        url: analysis.competitive_pricing?.ebay?.url || analysis.platforms?.ebay?.directProductUrl || "",
         search_results_url: analysis.competitive_pricing?.ebay?.search_results_url || analysis.platforms?.ebay?.searchResultsUrl || "",
         sold_listings_url: analysis.competitive_pricing?.ebay?.sold_listings_url || analysis.platforms?.ebay?.soldListingsUrl || ""
       },

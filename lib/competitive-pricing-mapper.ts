@@ -26,6 +26,7 @@ export interface CompetitivePricingData {
       max: number | null;
     };
     recent_sold_average: number | null;
+    url: string;
     search_results_url: string;
     sold_listings_url: string;
   };
@@ -77,7 +78,7 @@ export function mapCompetitivePricingToDatabase(
     // EBAY PRICING DATA  
     // =====================================================
     ebay_price: competitive_pricing.ebay.price,
-    ebay_url: competitive_pricing.ebay.sold_listings_url || null,
+    ebay_url: competitive_pricing.ebay.url || null,
     ebay_new_price_min: competitive_pricing.ebay.new_price_range?.min,
     ebay_new_price_max: competitive_pricing.ebay.new_price_range?.max,
     ebay_used_price_min: competitive_pricing.ebay.used_price_range?.min,
@@ -315,6 +316,7 @@ export function exampleUsage() {
           max: 65.00
         },
         recent_sold_average: 58.50,
+        url: "https://ebay.com/itm/product-123",
         search_results_url: "https://ebay.com/sch/product+name",
         sold_listings_url: "https://ebay.com/sch/product+name&LH_Sold=1"
       },
