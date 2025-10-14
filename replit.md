@@ -65,15 +65,20 @@ Preferred communication style: Simple, everyday language.
 
 ### Product Management (Updated October 2025)
 - **SKU Field**: Added to Condition section for inventory tracking
-- **Autosave Functionality**: All editable fields automatically save after 1 second of inactivity
-  - Condition and Condition Details
-  - SKU
-  - Selling Price
-  - Product Description
-  - SEO Title and Meta Description
+- **Manual Save Functionality**: Single Save button positioned above Publish button
+  - Tracks dirty state across all editable fields (Condition, Condition Details, SKU, Selling Price, Description, SEO Title, Meta Description)
+  - Smart merge save: Fetches latest product data before saving to preserve concurrent AI pipeline updates
+  - Only saves fields that user actually edited (compared to original values)
+  - Merges user edits with server updates to prevent data loss
 - **Save Status Indicators**: Visual feedback shows "Saving..." and "Saved" states
-- **Publish Safeguard**: WooCommerce publish waits for pending autosaves to complete
-- **Memory Management**: Proper timeout cleanup prevents memory leaks on component unmount
+- **Publish Safeguard**: WooCommerce Publish button disabled until Save is clicked
+  - Shows "Save Before Publishing" when user has unsaved changes
+  - Prevents publishing stale or incomplete data
+- **Realtime Sync**: Local state syncs with AI pipeline updates when user is not actively editing
+- **Retry Processing**: Complete regeneration of product data
+  - Deletes all related data (analysis, market research, SEO, pipeline phases)
+  - Resets product fields while preserving images
+  - Restarts pipeline from Phase 1 for fresh processing
 
 ### WooCommerce Integration (October 2025)
 - **Draft Publishing**: All products published to WooCommerce are created as DRAFT status for review
