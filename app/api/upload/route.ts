@@ -179,19 +179,9 @@ export async function POST(request: NextRequest) {
       aiConfidence
     })
 
-    // Step 1: Create product (excluding hint fields due to schema cache issues)
+    // Step 1: Create product (minimal fields due to Supabase schema cache bug)
     console.log('🔧 [UPLOAD] Creating product with userId:', userId);
-    console.log('🔧 [UPLOAD] Using standard insert');
-    
-    // Store upload hints in analysis_metadata as workaround for schema cache issue
-    const uploadHints = {
-      upload_hints: {
-        name_hint: productName,
-        model_hint: manualModel,
-        color_hint: productColor,
-        no_model_number: noModelNumber
-      }
-    };
+    console.log('🔧 [UPLOAD] Using minimal insert due to schema cache issues');
 
     const { data: product, error: productError } = await getAdminClient()
       .from('products')
@@ -204,13 +194,7 @@ export async function POST(request: NextRequest) {
         status: 'uploaded',
         current_phase: 1,
         is_pipeline_running: true,
-        ai_confidence: aiConfidence,
-        // Store condition data from upload form
-        sku: sku,
-        condition_details: conditionDetails,
-        item_condition: itemCondition,
-        // Store upload hints in analysis_metadata (workaround for schema cache)
-        analysis_metadata: uploadHints
+        ai_confidence: aiConfidence
       })
       .select()
       .single()
@@ -221,7 +205,6 @@ export async function POST(request: NextRequest) {
     }
     
     console.log('✅ [UPLOAD] Product created successfully:', product.id);
-    console.log('✅ [UPLOAD] Upload hints stored in analysis_metadata:', uploadHints);
 
     // Step 2: Upload images
     const imageUrls: string[] = []
