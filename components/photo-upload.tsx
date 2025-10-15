@@ -298,7 +298,8 @@ export function PhotoUpload() {
       } else {
         toast.success('✅ Product uploaded! AI is analyzing images in the background.');
         clearAllFiles();
-        // User stays on home page to upload more products if needed
+        // Scroll to top to make it obvious user can add another product
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
     } catch (error) {
@@ -493,7 +494,7 @@ export function PhotoUpload() {
                       id="item-condition"
                       value={itemCondition}
                       onChange={(e) => setItemCondition(e.target.value)}
-                      className="w-full mt-2 px-3 py-2 bg-white dark:bg-white/5 border border-blue-300 dark:border-blue-700 rounded-md text-blue-900 dark:text-blue-100 text-sm"
+                      className="w-full mt-2 px-3 py-2 bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-md text-neutral-800 dark:text-neutral-200 text-sm"
                       disabled={uploading}
                     >
                       {ITEM_CONDITIONS.map((cond) => (
