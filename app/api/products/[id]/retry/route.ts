@@ -81,17 +81,48 @@ export async function POST(
       })
       .eq('id', productId)
 
-    // Step 3: Start fresh processing from Phase 1
-    console.log(`🚀 [RETRY] Starting fresh processing from Phase 1...`)
-    const { data: _phaseId, error: phaseError } = await supabase
-      .rpc('start_phase', {
-        p_product_id: productId,
-        p_phase_number: 1
-      })
+    // Step 3: Recreate pipeline phases
+    console.log(`📋 [RETRY] Creating fresh pipeline phases...`)
+    const phases = [
+      { phase_number: 1, phase_name: 'Product Analysis', can_start: true, status: 'pending' },
+      { phase_number: 2, phase_name: 'Market Research', can_start: false, status: 'pending' },
+      { phase_number: 3, phase_name: 'Listing Generation', can_start: false, status: 'pending' },
+      { phase_number: 4, phase_name: 'Publication & Monitoring', can_start: false, status: 'pending' }
+    ]
 
-    if (phaseError) {
-      throw new Error(`Failed to start fresh processing: ${phaseError.message}`)
+    const { error: phasesError } = await supabase
+      .from('pipeline_phases')
+      .insert(
+        phases.map(phase => ({
+          product_id: productId,
+          ...phase
+        }))
+      )
+
+    if (phasesError) {
+      throw new Error(`Failed to create pipeline phases: ${phasesError.message}`)
     }
+
+    // Step 4: Start fresh processing from Phase 1
+    console.log(`🚀 [RETRY] Starting fresh processing from Phase 1...`)
+    await supabase
+      .from('products')
+      .update({
+        status: 'processing',
+        is_pipeline_running: true,
+        current_phase: 1
+      })
+      .eq('id', productId)
+
+    await supabase
+      .from('pipeline_phases')
+      .update({
+        status: 'running',
+        started_at: new Date().toISOString(),
+        progress_percentage: 0
+      })
+      .eq('product_id', productId)
+      .eq('phase_number', 1)
 
     console.log(`✅ [RETRY] Fresh retry started successfully for product: ${productId}`)
 
