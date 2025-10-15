@@ -96,9 +96,14 @@ Preferred communication style: Simple, everyday language.
 **WooCommerce Pricing**: Uses MSRP as regular price and "Selling Price" as sale price
 
 ### Product Management (Updated October 2025)
-- **SKU Field**: Added to Condition section for inventory tracking
+- **Condition Fields on Upload Form** (October 2025):
+  - SKU, Condition Details, and Item Condition moved to Product Uploader home page
+  - Users fill condition data while handling physical item, then warehouse it
+  - Data saved to database at product creation (upload time)
+  - Product Color hint made optional on upload form
+  - Dashboard displays condition fields as read-only (cannot be edited after upload)
 - **Manual Save Functionality**: Single Save button positioned above Publish button
-  - Tracks dirty state across all editable fields (Condition, Condition Details, SKU, Selling Price, Description, SEO Title, Meta Description)
+  - Tracks dirty state across editable fields only (Selling Price, Description, SEO Title, Meta Description)
   - Smart merge save: Fetches latest product data before saving to preserve concurrent AI pipeline updates
 - **Retry Processing with Context Preservation** (October 2025):
   - Upload hints (name_hint, model_hint, color_hint, no_model_number) stored in products table
