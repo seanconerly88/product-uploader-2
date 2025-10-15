@@ -894,27 +894,21 @@ export default function Dashboard() {
 
   const retryProcessing = async (productId: string) => {
     try {
-      const { error } = await supabase
-        .from('products')
-        .update({ 
-          status: 'uploaded',
-          current_phase: 1,
-          progress: 0,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', productId);
-
-      if (!error) {
-        const response = await fetch(`/api/products/${productId}/retry`, {
-          method: 'POST'
-        });
-        
-        if (response.ok) {
-          refreshProduct();
-        }
+      console.log('🔄 [RETRY] Starting retry processing for product:', productId);
+      
+      const response = await fetch(`/api/products/${productId}/retry`, {
+        method: 'POST'
+      });
+      
+      if (response.ok) {
+        console.log('✅ [RETRY] Retry processing started successfully');
+        refreshProduct();
+      } else {
+        const errorData = await response.json();
+        console.error('❌ [RETRY] Failed to retry processing:', errorData);
       }
     } catch (error) {
-      console.error('Failed to retry processing:', error);
+      console.error('❌ [RETRY] Exception during retry:', error);
     }
   };
 
