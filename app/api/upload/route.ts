@@ -50,6 +50,11 @@ export async function POST(request: NextRequest) {
     const productColor = (formData.get('productColor') as string) || null
     const noModelNumberStr = formData.get('noModelNumber') as string
     const noModelNumber = noModelNumberStr === 'true'
+    
+    // Parse condition fields from upload form
+    const sku = (formData.get('sku') as string) || null
+    const conditionDetails = (formData.get('conditionDetails') as string) || null
+    const itemCondition = (formData.get('itemCondition') as string) || null
 
     console.log('📤 [UPLOAD] Files:', files.length, 'Manual data provided:', { productName, model, brand, category, manualModel })
     console.log('💾 [UPLOAD] Upload hints to save:', { 
@@ -194,7 +199,11 @@ export async function POST(request: NextRequest) {
         name_hint: productName,
         model_hint: manualModel,
         color_hint: productColor,
-        no_model_number: noModelNumber
+        no_model_number: noModelNumber,
+        // Store condition data from upload form
+        sku: sku,
+        condition_details: conditionDetails,
+        condition: itemCondition
       })
       .select()
       .single()
