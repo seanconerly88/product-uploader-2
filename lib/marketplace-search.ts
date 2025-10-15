@@ -406,10 +406,11 @@ export class MarketplaceSearchService {
       
       const params = new URLSearchParams({
         query: searchQuery,
-        country: 'US' // Default to US marketplace
+        country: 'US', // Default to US marketplace
+        rh: 'p_72:2661618011' // Filter for 4+ star ratings only
       });
 
-      console.log(`📡 [AMAZON-RAPIDAPI] Calling: ${url}?${params.toString()}`);
+      console.log(`📡 [AMAZON-RAPIDAPI] Calling with 4+ star filter: ${url}?${params.toString()}`);
       
       const response = await fetch(`${url}?${params.toString()}`, {
         method: 'GET',
@@ -430,19 +431,38 @@ export class MarketplaceSearchService {
         return null;
       }
 
-      // Extract prices from all products
+      // Filter products by 4+ star rating (backup client-side filter)
+      const filteredProducts = data.data.products.filter((prod: any) => {
+        const rating = parseFloat(prod.product_star_rating || prod.rating || '0');
+        return rating >= 4.0;
+      });
+
+      console.log(`⭐ [AMAZON-RAPIDAPI] Filtered to 4+ stars: ${filteredProducts.length}/${data.data.products.length} products`);
+
+      if (filteredProducts.length === 0) {
+        console.warn(`⚠️ [AMAZON-RAPIDAPI] No products with 4+ stars found`);
+        return null;
+      }
+
+      // Extract prices and original prices from filtered products
       const allPrices: number[] = [];
-      const products = data.data.products;
+      const allOriginalPrices: number[] = [];
       
-      products.forEach((prod: any, index: number) => {
+      filteredProducts.forEach((prod: any) => {
         const parsedPrice = this.parseAmazonPrice(prod.product_price || prod.price);
         if (parsedPrice && parsedPrice > 0) {
           allPrices.push(parsedPrice);
         }
+
+        // Track original prices for MSRP calculation
+        const originalPrice = this.parseAmazonPrice(prod.product_original_price);
+        if (originalPrice && originalPrice > 0) {
+          allOriginalPrices.push(originalPrice);
+        }
       });
       
       if (allPrices.length === 0) {
-        console.warn(`⚠️ [AMAZON-RAPIDAPI] No valid prices found in search results`);
+        console.warn(`⚠️ [AMAZON-RAPIDAPI] No valid prices found in filtered results`);
         return null;
       }
       
@@ -455,17 +475,24 @@ export class MarketplaceSearchService {
       
       // Use the lowest price
       const lowestPrice = sortedPrices[0];
+
+      // Calculate MSRP from highest original price
+      const highestOriginalPrice = allOriginalPrices.length > 0 
+        ? Math.max(...allOriginalPrices) 
+        : null;
       
-      console.log(`💰 [AMAZON-RAPIDAPI] Pricing analysis:`, {
-        totalProducts: products.length,
+      console.log(`💰 [AMAZON-RAPIDAPI] Pricing analysis (4+ stars only):`, {
+        totalProducts: filteredProducts.length,
         validPrices: allPrices.length,
         lowestPrice: lowestPrice.toFixed(2),
+        highestOriginalPrice: highestOriginalPrice ? highestOriginalPrice.toFixed(2) : 'N/A',
+        originalPricesFound: allOriginalPrices.length,
         bottom5,
         top5
       });
 
-      // Take the first (best match) product for metadata
-      const product = products[0];
+      // Take the first (best match) product for metadata from filtered results
+      const product = filteredProducts[0];
       
       // Log full product data to identify available SKU fields
       console.log(`📊 [AMAZON-RAPIDAPI] Primary product data:`, JSON.stringify(product, null, 2));
@@ -473,9 +500,9 @@ export class MarketplaceSearchService {
       // Use the lowest price as the main price
       const price = lowestPrice;
       
-      // Generate Amazon search URL from the SAME query used for pricing
-      const amazonSearchUrl = `https://www.amazon.com/s?k=${encodeURIComponent(searchQuery)}`;
-      console.log(`🔗 [AMAZON-RAPIDAPI] Generated search URL: ${amazonSearchUrl}`);
+      // Generate Amazon search URL with 4+ star filter (matches API filter)
+      const amazonSearchUrl = `https://www.amazon.com/s?k=${encodeURIComponent(searchQuery)}&rh=p_72:2661618011`;
+      console.log(`🔗 [AMAZON-RAPIDAPI] Generated search URL with 4+ star filter: ${amazonSearchUrl}`);
 
       // Extract potential SKU/identifier fields
       const extractSKUFields = (productData: any) => {
@@ -513,7 +540,9 @@ export class MarketplaceSearchService {
         top_5_prices: top5,
         avg_bottom_5: Math.round((bottom5.reduce((sum, p) => sum + p, 0) / bottom5.length) * 100) / 100,
         avg_top_5: Math.round((top5.reduce((sum, p) => sum + p, 0) / top5.length) * 100) / 100,
-        // Search URL from SAME query used for pricing
+        // MSRP from highest original price (4+ stars only)
+        msrp_from_original_price: highestOriginalPrice,
+        // Search URL with 4+ star filter (matches filtered results)
         search_results_url: amazonSearchUrl,
         ...skuFields,
         raw_data: product // Store full response for analysis
