@@ -5,8 +5,8 @@ import { ComprehensiveProductAnalysis, SEOData } from './types';
 import { Product, MarketResearchData } from '../types/supabase';
 
 /**
- * Converts weight to pounds if it's in ounces
- * Handles both numeric values and string formats like "7.27 oz" or "2.3 lbs"
+ * Converts weight to pounds from ANY unit (oz, kg, g, mg, lbs)
+ * Handles both numeric values and string formats like "7.27 oz", "2.3 kg", or "500 g"
  */
 function normalizeWeightToPounds(weight: number | string | null | undefined): number | null {
   if (!weight) return null;
@@ -26,10 +26,32 @@ function normalizeWeightToPounds(weight: number | string | null | undefined): nu
   const numericValue = parseFloat(numericMatch[0]);
   if (isNaN(numericValue)) return null;
   
-  // Check if it's in ounces and convert to pounds
+  // Convert from ounces to pounds
   if (weightStr.includes('oz') || weightStr.includes('ounce')) {
-    console.log(`🔄 [WEIGHT] Converting ${numericValue} oz to pounds: ${(numericValue / 16).toFixed(2)} lbs`);
-    return numericValue / 16; // 16 ounces = 1 pound
+    const pounds = numericValue / 16; // 16 ounces = 1 pound
+    console.log(`🔄 [WEIGHT] Converting ${numericValue} oz to pounds: ${pounds.toFixed(2)} lbs`);
+    return pounds;
+  }
+  
+  // Convert from kilograms to pounds
+  if (weightStr.includes('kg') || weightStr.includes('kilogram')) {
+    const pounds = numericValue * 2.20462; // 1 kg = 2.20462 lbs
+    console.log(`🔄 [WEIGHT] Converting ${numericValue} kg to pounds: ${pounds.toFixed(2)} lbs`);
+    return pounds;
+  }
+  
+  // Convert from grams to pounds (but not kg or mg)
+  if (weightStr.includes('gram') || (weightStr.includes('g') && !weightStr.includes('kg') && !weightStr.includes('mg'))) {
+    const pounds = numericValue / 453.592; // 453.592 grams = 1 pound
+    console.log(`🔄 [WEIGHT] Converting ${numericValue} g to pounds: ${pounds.toFixed(2)} lbs`);
+    return pounds;
+  }
+  
+  // Convert from milligrams to pounds
+  if (weightStr.includes('mg') || weightStr.includes('milligram')) {
+    const pounds = numericValue / 453592; // 453,592 mg = 1 pound
+    console.log(`🔄 [WEIGHT] Converting ${numericValue} mg to pounds: ${pounds.toFixed(2)} lbs`);
+    return pounds;
   }
   
   // If it contains 'lb' or 'pound', it's already in pounds

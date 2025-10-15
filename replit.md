@@ -48,9 +48,14 @@ Preferred communication style: Simple, everyday language.
 - **Phase 4**: Multi-platform publishing preparation with WooCommerce integration
 
 ### Weight Normalization (October 2025)
-- **Automatic Conversion**: All product weights automatically converted to pounds
-- **Ounce Detection**: System detects weights in ounces (oz) and converts to pounds (16 oz = 1 lb)
-- **Format Support**: Handles both numeric values and string formats like "7.27 oz" or "2.3 lbs"
+- **Universal Weight Conversion**: Automatically converts ALL weight units to pounds
+- **Supported Units**: Ounces (oz), Kilograms (kg), Grams (g), Milligrams (mg), Pounds (lbs)
+- **Conversion Rates**: 
+  - 16 oz = 1 lb
+  - 1 kg = 2.20462 lbs
+  - 453.592 g = 1 lb
+  - 453,592 mg = 1 lb
+- **Format Support**: Handles both numeric values and string formats like "7.27 oz", "2.3 kg", "500 g"
 - **Consistent Storage**: All weights stored as numeric pounds in database for consistency
 
 ### Pricing Strategy (Updated October 2025)
