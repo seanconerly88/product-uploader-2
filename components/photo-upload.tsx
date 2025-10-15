@@ -14,6 +14,8 @@ import { ImageWithLoader } from "@/components/ui/image-with-loader";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { ITEM_CONDITIONS } from "@/lib/types";
+import { Textarea } from "@/components/ui/textarea";
 
 export function PhotoUpload() {
   const router = useRouter();
@@ -29,6 +31,9 @@ export function PhotoUpload() {
   const [manualModelNumber, setManualModelNumber] = useState<string>("");
   const [productColor, setProductColor] = useState<string>("");
   const [noModelNumber, setNoModelNumber] = useState<boolean>(false);
+  const [sku, setSku] = useState<string>("");
+  const [conditionDetails, setConditionDetails] = useState<string>("");
+  const [itemCondition, setItemCondition] = useState<string>("New");
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -199,6 +204,13 @@ export function PhotoUpload() {
     previewUrls.forEach((url) => URL.revokeObjectURL(url));
     setPreviewUrls([]);
     setFiles([]);
+    setProductName("");
+    setManualModelNumber("");
+    setProductColor("");
+    setNoModelNumber(false);
+    setSku("");
+    setConditionDetails("");
+    setItemCondition("New");
   };
 
   const handleUpload = async () => {
@@ -210,11 +222,6 @@ export function PhotoUpload() {
     // Validate required fields
     if (!noModelNumber && !manualModelNumber.trim()) {
       toast.error('Model Number is required (or check "No Model Number")');
-      return;
-    }
-
-    if (!productColor.trim()) {
-      toast.error('Product Color is required');
       return;
     }
 
@@ -257,6 +264,15 @@ export function PhotoUpload() {
         formData.append("productColor", productColor.trim());
       }
       formData.append("noModelNumber", noModelNumber.toString());
+      
+      // Add condition fields
+      if (sku.trim()) {
+        formData.append("sku", sku.trim());
+      }
+      if (conditionDetails.trim()) {
+        formData.append("conditionDetails", conditionDetails.trim());
+      }
+      formData.append("itemCondition", itemCondition);
       
       console.log('📤 Sending FormData for', files.length, 'files with hints:', {
         productName: productName.trim() || '(none)',
@@ -450,7 +466,7 @@ export function PhotoUpload() {
                 
                 <div>
                   <Label htmlFor="product-color" className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                    Product Color *
+                    Product Color (Optional)
                   </Label>
                   <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
                     Specify the main color of the product
@@ -462,7 +478,64 @@ export function PhotoUpload() {
                     placeholder="e.g. Black, White, Silver, Blue, etc."
                     className="bg-white dark:bg-white/5 mt-2"
                     disabled={uploading}
-                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="item-condition" className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                      Item Condition
+                    </Label>
+                    <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                      Select the overall condition of the item
+                    </p>
+                    <select
+                      id="item-condition"
+                      value={itemCondition}
+                      onChange={(e) => setItemCondition(e.target.value)}
+                      className="w-full mt-2 px-3 py-2 bg-white dark:bg-white/5 border border-blue-300 dark:border-blue-700 rounded-md text-blue-900 dark:text-blue-100 text-sm"
+                      disabled={uploading}
+                    >
+                      {ITEM_CONDITIONS.map((cond) => (
+                        <option key={cond.value} value={cond.label}>
+                          {cond.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="sku" className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                      SKU (Optional)
+                    </Label>
+                    <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                      Your inventory tracking number
+                    </p>
+                    <Input
+                      id="sku"
+                      value={sku}
+                      onChange={(e) => setSku(e.target.value)}
+                      placeholder="Enter SKU..."
+                      className="bg-white dark:bg-white/5 mt-2"
+                      disabled={uploading}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="condition-details" className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                    Condition Details (Optional)
+                  </Label>
+                  <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                    Describe any specific condition details, flaws, or notes
+                  </p>
+                  <Textarea
+                    id="condition-details"
+                    value={conditionDetails}
+                    onChange={(e) => setConditionDetails(e.target.value)}
+                    placeholder="e.g., Minor scratches on back, Missing original box, etc."
+                    className="bg-white dark:bg-white/5 mt-2 h-20 resize-none"
+                    disabled={uploading}
                   />
                 </div>
               </div>
