@@ -414,9 +414,6 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
   const [isRetrying, setIsRetrying] = useState<boolean>(false);
 
   const originalValues = useRef({
-    condition: product.item_condition || 'New',
-    conditionDetails: product.condition_details || '',
-    sku: product.sku || '',
     sellingPrice: product.selling_price?.toString() || '',
     description: product.description || '',
     seoTitle: product.seo_title || '',
@@ -425,15 +422,12 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
 
   const isDirty = useMemo(() => {
     return (
-      condition !== originalValues.current.condition ||
-      conditionDetails !== originalValues.current.conditionDetails ||
-      sku !== originalValues.current.sku ||
       sellingPrice !== originalValues.current.sellingPrice ||
       description !== originalValues.current.description ||
       seoTitle !== originalValues.current.seoTitle ||
       metaDescription !== originalValues.current.metaDescription
     );
-  }, [condition, conditionDetails, sku, sellingPrice, description, seoTitle, metaDescription]);
+  }, [sellingPrice, description, seoTitle, metaDescription]);
 
   useEffect(() => {
     let mounted = true;
@@ -457,11 +451,13 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
 
   // Sync local state with product changes from realtime updates
   useEffect(() => {
-    // Only update if user hasn't made unsaved changes (to preserve their work)
+    // Always sync read-only condition fields from product data
+    setCondition(product.item_condition || 'New');
+    setConditionDetails(product.condition_details || '');
+    setSku(product.sku || '');
+    
+    // Only update editable fields if user hasn't made unsaved changes (to preserve their work)
     if (!isDirty) {
-      setCondition(product.item_condition || 'New');
-      setConditionDetails(product.condition_details || '');
-      setSku(product.sku || '');
       setSellingPrice(product.selling_price?.toString() || '');
       setDescription(product.description || '');
       setSeoTitle(product.seo_title || '');
@@ -469,9 +465,6 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
       
       // Update original values ref to match new product data
       originalValues.current = {
-        condition: product.item_condition || 'New',
-        conditionDetails: product.condition_details || '',
-        sku: product.sku || '',
         sellingPrice: product.selling_price?.toString() || '',
         description: product.description || '',
         seoTitle: product.seo_title || '',
@@ -504,17 +497,9 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
       console.log('💾 [SAVE] Latest product selling_price from DB:', latestProduct?.selling_price);
       
       // Build update object with only fields that user actually edited
+      // Note: condition, conditionDetails, and sku are read-only (set at upload time)
       const updates: any = {};
       
-      if (condition !== originalValues.current.condition) {
-        updates.item_condition = condition;
-      }
-      if (conditionDetails !== originalValues.current.conditionDetails) {
-        updates.condition_details = conditionDetails;
-      }
-      if (sku !== originalValues.current.sku) {
-        updates.sku = sku;
-      }
       if (sellingPrice !== originalValues.current.sellingPrice) {
         const priceValue = sellingPrice ? parseFloat(sellingPrice) : null;
         updates.selling_price = priceValue;
@@ -552,9 +537,12 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
         const finalProduct = { ...latestProduct, ...updates };
         console.log('💾 [SAVE] Final product selling_price:', finalProduct.selling_price);
         
+        // Sync read-only fields from latest product data
         setCondition(finalProduct.item_condition || 'New');
         setConditionDetails(finalProduct.condition_details || '');
         setSku(finalProduct.sku || '');
+        
+        // Sync editable fields
         const finalSellingPrice = finalProduct.selling_price?.toString() || '';
         console.log('💾 [SAVE] Setting sellingPrice state to:', finalSellingPrice);
         setSellingPrice(finalSellingPrice);
@@ -562,11 +550,8 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
         setSeoTitle(finalProduct.seo_title || '');
         setMetaDescription(finalProduct.meta_description || '');
         
-        // Update original values to reflect final saved state
+        // Update original values to reflect final saved state (only editable fields)
         originalValues.current = {
-          condition: finalProduct.item_condition || 'New',
-          conditionDetails: finalProduct.condition_details || '',
-          sku: finalProduct.sku || '',
           sellingPrice: finalProduct.selling_price?.toString() || '',
           description: finalProduct.description || '',
           seoTitle: finalProduct.seo_title || '',
@@ -624,37 +609,22 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-neutral-400 uppercase tracking-wide">Item Condition</label>
-                  <select
-                    value={condition}
-                    onChange={(e) => setCondition(e.target.value)}
-                    className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm"
-                  >
-                    {ITEM_CONDITIONS.map((cond) => (
-                      <option key={cond.value} value={cond.label}>
-                        {cond.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="w-full mt-1 px-3 py-2 bg-neutral-900/60 border border-neutral-800 rounded-md text-neutral-300 text-sm">
+                    {condition || 'Not specified'}
+                  </div>
                 </div>
                 <div>
                   <label className="text-xs text-neutral-400 uppercase tracking-wide">SKU</label>
-                  <input
-                    type="text"
-                    value={sku}
-                    onChange={(e) => setSku(e.target.value)}
-                    placeholder="Enter SKU..."
-                    className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm"
-                  />
+                  <div className="w-full mt-1 px-3 py-2 bg-neutral-900/60 border border-neutral-800 rounded-md text-neutral-300 text-sm">
+                    {sku || 'Not specified'}
+                  </div>
                 </div>
               </div>
               <div>
                 <label className="text-xs text-neutral-400 uppercase tracking-wide">Condition Details</label>
-                <textarea
-                  value={conditionDetails}
-                  onChange={(e) => setConditionDetails(e.target.value)}
-                  placeholder="Describe the item's condition..."
-                  className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm h-20 resize-none"
-                />
+                <div className="w-full mt-1 px-3 py-2 bg-neutral-900/60 border border-neutral-800 rounded-md text-neutral-300 text-sm min-h-[5rem] whitespace-pre-wrap">
+                  {conditionDetails || 'Not specified'}
+                </div>
               </div>
             </div>
           </div>

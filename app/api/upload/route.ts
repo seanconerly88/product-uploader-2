@@ -203,7 +203,7 @@ export async function POST(request: NextRequest) {
         // Store condition data from upload form
         sku: sku,
         condition_details: conditionDetails,
-        condition: itemCondition
+        item_condition: itemCondition
       })
       .select()
       .single()
