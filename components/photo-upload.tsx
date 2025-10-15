@@ -246,7 +246,24 @@ export function PhotoUpload() {
         formData.append("images", file);
       });
       
-      console.log('📤 Sending FormData for', files.length, 'files');
+      // Add upload hints so they can be saved for retry processing
+      if (productName.trim()) {
+        formData.append("productName", productName.trim());
+      }
+      if (!noModelNumber && manualModelNumber.trim()) {
+        formData.append("manualModel", manualModelNumber.trim());
+      }
+      if (productColor.trim()) {
+        formData.append("productColor", productColor.trim());
+      }
+      formData.append("noModelNumber", noModelNumber.toString());
+      
+      console.log('📤 Sending FormData for', files.length, 'files with hints:', {
+        productName: productName.trim() || '(none)',
+        manualModel: !noModelNumber ? manualModelNumber.trim() : '(none - AI will detect)',
+        productColor: productColor.trim(),
+        noModelNumber
+      });
 
       const response = await fetch('/api/upload', {
         method: 'POST',

@@ -47,8 +47,17 @@ export async function POST(request: NextRequest) {
     const brand = (formData.get('brand') as string) || null
     const category = (formData.get('category') as string) || null
     const manualModel = (formData.get('manualModel') as string) || null
+    const productColor = (formData.get('productColor') as string) || null
+    const noModelNumberStr = formData.get('noModelNumber') as string
+    const noModelNumber = noModelNumberStr === 'true'
 
     console.log('📤 [UPLOAD] Files:', files.length, 'Manual data provided:', { productName, model, brand, category, manualModel })
+    console.log('💾 [UPLOAD] Upload hints to save:', { 
+      name_hint: productName, 
+      model_hint: manualModel, 
+      color_hint: productColor, 
+      no_model_number: noModelNumber 
+    })
 
     // Validation
     if (!files || files.length === 0) {
@@ -180,7 +189,12 @@ export async function POST(request: NextRequest) {
         status: 'uploaded',
         current_phase: 1,
         is_pipeline_running: true,
-        ai_confidence: aiConfidence
+        ai_confidence: aiConfidence,
+        // Store upload hints for retry processing
+        name_hint: productName,
+        model_hint: manualModel,
+        color_hint: productColor,
+        no_model_number: noModelNumber
       })
       .select()
       .single()
