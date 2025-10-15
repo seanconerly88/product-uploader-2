@@ -304,7 +304,8 @@ export async function POST(request: NextRequest) {
 }
 
 // --- Pipeline background processing ---
-async function runPipelinePhasesInBackground({ product, productName, model, brand, category, imageUrls, supabase }: any) {
+// Export so it can be used by retry-pipeline
+export async function runPipelinePhasesInBackground({ product, productName, model, brand, category, imageUrls, supabase }: any) {
   try {
     // --- ENRICHMENT: Get model, brand, category from AI API ---
     let enrichedModel = model;

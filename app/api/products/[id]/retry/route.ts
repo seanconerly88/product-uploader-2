@@ -110,8 +110,34 @@ export async function POST(
       throw new Error(`Failed to create pipeline phases: ${phasesError.message}`)
     }
 
-    // Step 4: Start fresh processing from Phase 1
-    console.log(`🚀 [RETRY] Starting fresh processing from Phase 1...`)
+    // Step 4: Fetch product with hints and images for reprocessing
+    console.log(`🚀 [RETRY] Fetching product with hints and images for reprocessing...`)
+    const { data: productWithHints } = await supabase
+      .from('products')
+      .select('*')
+      .eq('id', productId)
+      .single()
+
+    const { data: images } = await supabase
+      .from('product_images')
+      .select('image_url')
+      .eq('product_id', productId)
+      .order('is_primary', { ascending: false })
+
+    if (!productWithHints || !images || images.length === 0) {
+      throw new Error('Product data or images not found for retry processing')
+    }
+
+    const imageUrls = images.map(img => img.image_url)
+    console.log(`📸 [RETRY] Found ${imageUrls.length} images for product ${productId}`)
+    console.log(`💡 [RETRY] Using hints:`, {
+      name_hint: productWithHints.name_hint,
+      model_hint: productWithHints.model_hint,
+      color_hint: productWithHints.color_hint,
+      no_model_number: productWithHints.no_model_number
+    })
+
+    // Step 5: Update product status and start Phase 1
     await supabase
       .from('products')
       .update({
@@ -130,6 +156,28 @@ export async function POST(
       })
       .eq('product_id', productId)
       .eq('phase_number', 1)
+
+    // Step 6: Trigger background processing with stored hints
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:5000'
+    try {
+      console.log(`🔄 [RETRY] Triggering background pipeline with hints...`)
+      fetch(`${baseUrl}/api/retry-pipeline`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productId: productId,
+          productName: productWithHints.name_hint || productWithHints.name || 'Unknown Product',
+          model: productWithHints.model_hint || productWithHints.model || 'Unknown Model',
+          brand: productWithHints.brand || 'Generic',
+          category: productWithHints.category || 'General',
+          color: productWithHints.color_hint,
+          noModelNumber: productWithHints.no_model_number || false,
+          imageUrls: imageUrls
+        })
+      }).catch(err => console.error('❌ [RETRY] Background pipeline trigger failed:', err))
+    } catch (err) {
+      console.error('❌ [RETRY] Failed to trigger background processing:', err)
+    }
 
     console.log(`✅ [RETRY] Fresh retry started successfully for product: ${productId}`)
 
