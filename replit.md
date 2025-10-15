@@ -106,12 +106,13 @@ Preferred communication style: Simple, everyday language.
   - Tracks dirty state across editable fields only (Selling Price, Description, SEO Title, Meta Description)
   - Smart merge save: Fetches latest product data before saving to preserve concurrent AI pipeline updates
 - **Retry Processing with Context Preservation** (October 2025):
-  - Upload hints (name_hint, model_hint, color_hint, no_model_number) stored in products table
+  - Upload hints (name_hint, model_hint, color_hint, no_model_number) stored in `analysis_metadata.upload_hints` (workaround for schema cache)
   - Product images preserved in product_images table during retry
   - Retry button shows loading spinner and disabled state during reprocessing
-  - Retry fetches stored hints and images, triggers fresh AI pipeline from Phase 1
+  - Retry fetches stored hints from analysis_metadata and images, triggers fresh AI pipeline from Phase 1
   - Dedicated `/api/retry-pipeline` endpoint handles reprocessing with full upload context
   - All AI-generated fields reset while preserving original upload data for accurate retry
+  - **Schema Cache Workaround**: Due to Supabase PostgREST schema cache issues with new columns, upload hints are stored in existing JSONB field `analysis_metadata.upload_hints` instead of dedicated columns
   - Only saves fields that user actually edited (compared to original values)
   - Merges user edits with server updates to prevent data loss
 - **Save Status Indicators**: Visual feedback shows "Saving..." and "Saved" states

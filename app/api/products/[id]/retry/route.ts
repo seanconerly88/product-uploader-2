@@ -36,7 +36,7 @@ export async function POST(
     ])
 
     // Step 2: Reset product to uploaded state with null fields (fresh card)
-    // NOTE: Upload hints (name_hint, model_hint, color_hint, no_model_number) are preserved
+    // NOTE: Upload hints are preserved in analysis_metadata.upload_hints
     // and images remain in product_images table - Phase 1 will use these for reprocessing
     console.log(`🔄 [RETRY] Resetting product to initial state (preserving hints & images)...`)
     await supabase
@@ -82,7 +82,7 @@ export async function POST(
         updated_at: new Date().toISOString()
         
         // PRESERVED (not reset):
-        // - name_hint, model_hint, color_hint, no_model_number (upload hints)
+        // - analysis_metadata.upload_hints (contains name_hint, model_hint, color_hint, no_model_number)
         // - product_images table (images)
         // These will be used by Phase 1 during reprocessing
       })
@@ -130,11 +130,19 @@ export async function POST(
 
     const imageUrls = images.map(img => img.image_url)
     console.log(`📸 [RETRY] Found ${imageUrls.length} images for product ${productId}`)
-    console.log(`💡 [RETRY] Using hints:`, {
-      name_hint: productWithHints.name_hint,
-      model_hint: productWithHints.model_hint,
-      color_hint: productWithHints.color_hint,
-      no_model_number: productWithHints.no_model_number
+    
+    // Extract upload hints from analysis_metadata (workaround for schema cache)
+    const uploadHints = (productWithHints.analysis_metadata as any)?.upload_hints || {}
+    const nameHint = uploadHints.name_hint || productWithHints.name_hint
+    const modelHint = uploadHints.model_hint || productWithHints.model_hint
+    const colorHint = uploadHints.color_hint || productWithHints.color_hint
+    const noModelNumber = uploadHints.no_model_number ?? productWithHints.no_model_number ?? false
+    
+    console.log(`💡 [RETRY] Using hints from analysis_metadata:`, {
+      name_hint: nameHint,
+      model_hint: modelHint,
+      color_hint: colorHint,
+      no_model_number: noModelNumber
     })
 
     // Step 5: Update product status and start Phase 1
@@ -166,12 +174,12 @@ export async function POST(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           productId: productId,
-          productName: productWithHints.name_hint || productWithHints.name || 'Unknown Product',
-          model: productWithHints.model_hint || productWithHints.model || 'Unknown Model',
+          productName: nameHint || productWithHints.name || 'Unknown Product',
+          model: modelHint || productWithHints.model || 'Unknown Model',
           brand: productWithHints.brand || 'Generic',
           category: productWithHints.category || 'General',
-          color: productWithHints.color_hint,
-          noModelNumber: productWithHints.no_model_number || false,
+          color: colorHint,
+          noModelNumber: noModelNumber,
           imageUrls: imageUrls
         })
       }).catch(err => console.error('❌ [RETRY] Background pipeline trigger failed:', err))

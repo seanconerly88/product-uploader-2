@@ -179,44 +179,49 @@ export async function POST(request: NextRequest) {
       aiConfidence
     })
 
-    // Step 1: Create product using raw SQL to bypass schema cache
+    // Step 1: Create product (excluding hint fields due to schema cache issues)
     console.log('🔧 [UPLOAD] Creating product with userId:', userId);
-    console.log('🔧 [UPLOAD] Using raw SQL to bypass schema cache');
+    console.log('🔧 [UPLOAD] Using standard insert');
     
-    const { data: productData, error: productError } = await getAdminClient()
-      .rpc('create_product_with_hints', {
-        p_user_id: userId,
-        p_name: finalProductName,
-        p_model: finalModel,
-        p_brand: finalBrand,
-        p_category: finalCategory,
-        p_status: 'uploaded',
-        p_current_phase: 1,
-        p_is_pipeline_running: true,
-        p_ai_confidence: aiConfidence,
-        p_name_hint: productName,
-        p_model_hint: manualModel,
-        p_color_hint: productColor,
-        p_no_model_number: noModelNumber,
-        p_sku: sku,
-        p_condition_details: conditionDetails,
-        p_item_condition: itemCondition
+    // Store upload hints in analysis_metadata as workaround for schema cache issue
+    const uploadHints = {
+      upload_hints: {
+        name_hint: productName,
+        model_hint: manualModel,
+        color_hint: productColor,
+        no_model_number: noModelNumber
+      }
+    };
+
+    const { data: product, error: productError } = await getAdminClient()
+      .from('products')
+      .insert({
+        user_id: userId,
+        name: finalProductName,
+        model: finalModel,
+        brand: finalBrand,
+        category: finalCategory,
+        status: 'uploaded',
+        current_phase: 1,
+        is_pipeline_running: true,
+        ai_confidence: aiConfidence,
+        // Store condition data from upload form
+        sku: sku,
+        condition_details: conditionDetails,
+        item_condition: itemCondition,
+        // Store upload hints in analysis_metadata (workaround for schema cache)
+        analysis_metadata: uploadHints
       })
+      .select()
+      .single()
 
     if (productError) {
       console.error('❌ [UPLOAD] Product creation failed:', productError);
       return NextResponse.json({ error: `Failed to create product: ${productError.message}` }, { status: 500 })
     }
     
-    // RPC returns the JSON as the data directly, parse it
-    const product = typeof productData === 'string' ? JSON.parse(productData) : productData;
-    
-    if (!product || !product.id) {
-      console.error('❌ [UPLOAD] Product creation returned invalid data:', productData);
-      return NextResponse.json({ error: 'Failed to create product: Invalid response' }, { status: 500 })
-    }
-    
     console.log('✅ [UPLOAD] Product created successfully:', product.id);
+    console.log('✅ [UPLOAD] Upload hints stored in analysis_metadata:', uploadHints);
 
     // Step 2: Upload images
     const imageUrls: string[] = []
