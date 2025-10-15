@@ -10,14 +10,28 @@ import { ProductPricingData, saveCompetitivePricingData } from './competitive-pr
 export function convertComprehensiveAnalysisToCompetitivePricing(
   analysis: ComprehensiveProductAnalysis
 ): ProductPricingData {
+  // UNIFIED PRICING: Use highest product_original_price from Amazon (4+ stars) as MSRP
+  // Fallback to AI's MSRP research if Amazon data unavailable
+  const amazonMSRP = (analysis.competitive_pricing?.amazon as any)?.msrp_from_original_price || null;
+  const aiMSRP = analysis.pricing_recommendation?.msrp || null;
+  const finalMSRP = amazonMSRP || aiMSRP;
+
+  if (amazonMSRP) {
+    console.log('💰 [MSRP_SOURCE] Using Amazon highest original_price (4+ stars): $' + amazonMSRP);
+  } else if (aiMSRP) {
+    console.log('💰 [MSRP_SOURCE] Using AI research MSRP (Amazon data unavailable): $' + aiMSRP);
+  } else {
+    console.log('⚠️ [MSRP_SOURCE] No MSRP available from Amazon or AI');
+  }
+  
   return {
-    // Extract MSRP from pricing recommendation
-    msrp: analysis.pricing_recommendation?.msrp || null,
+    // UNIFIED PRICING: Prefer Amazon original_price over AI guess
+    msrp: finalMSRP,
     
     // Use the competitive pricing data from the analysis
     competitive_pricing: {
       amazon: {
-        // Use lowest price: competitive_pricing.price OR first item from bottom_5_prices OR legacy averagePrice as last resort
+        // Use lowest price from filtered 4+ star results
         price: analysis.competitive_pricing?.amazon?.price || 
                analysis.competitive_pricing?.amazon?.bottom_5_prices?.[0] || 
                analysis.platforms?.amazon?.averagePrice || 
