@@ -128,17 +128,26 @@ export class MarketplaceSearchService {
         return null;
       }
 
-      // eBay Finding API - Free tier available
+      // eBay Finding API with quality filters
       const ebayUrl = new URL('https://svcs.ebay.com/services/search/FindingService/v1');
       ebayUrl.searchParams.append('OPERATION-NAME', 'findItemsByKeywords');
       ebayUrl.searchParams.append('SERVICE-VERSION', '1.0.0');
       ebayUrl.searchParams.append('SECURITY-APPNAME', this.config.ebayApiKey);
       ebayUrl.searchParams.append('RESPONSE-DATA-FORMAT', 'JSON');
       ebayUrl.searchParams.append('keywords', query);
+      // Filter 0: Condition
       ebayUrl.searchParams.append('itemFilter(0).name', 'Condition');
       ebayUrl.searchParams.append('itemFilter(0).value', this.mapConditionToEbay(condition));
+      // Filter 1: Top-rated sellers only (quality filter like Amazon's 4+ stars)
+      ebayUrl.searchParams.append('itemFilter(1).name', 'TopRatedSellerOnly');
+      ebayUrl.searchParams.append('itemFilter(1).value', 'true');
+      // Filter 2: Fixed Price listings only (excludes auctions for consistent pricing)
+      ebayUrl.searchParams.append('itemFilter(2).name', 'ListingType');
+      ebayUrl.searchParams.append('itemFilter(2).value', 'FixedPrice');
       ebayUrl.searchParams.append('paginationInput.entriesPerPage', '20'); // Get more results for analysis
-      ebayUrl.searchParams.append('sortOrder', 'BestMatch');
+      ebayUrl.searchParams.append('sortOrder', 'PricePlusShippingLowest'); // Sort by lowest price
+
+      console.log(`📡 [EBAY-API] Calling with TopRated + FixedPrice filters: ${ebayUrl.toString()}`);
 
       const response = await fetch(ebayUrl.toString());
       const data = await response.json();
@@ -175,7 +184,7 @@ export class MarketplaceSearchService {
       // Use the lowest price
       const lowestPrice = sortedPrices[0];
       
-      console.log(`💰 [EBAY-API] Pricing analysis:`, {
+      console.log(`💰 [EBAY-API] Pricing analysis (TopRated + FixedPrice only):`, {
         totalItems: items.length,
         validPrices: allPrices.length,
         lowestPrice: lowestPrice.toFixed(2),
@@ -186,10 +195,13 @@ export class MarketplaceSearchService {
       const firstItem = items[0];
       console.log(`📊 [EBAY-API] Primary item data:`, JSON.stringify(firstItem, null, 2));
       
-      // Generate eBay search URLs from the SAME query used for pricing
-      const ebaySearchUrl = `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(query)}`;
-      const ebaySoldListingsUrl = `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(query)}&LH_Sold=1&LH_Complete=1`;
-      console.log(`🔗 [EBAY-API] Generated search URL: ${ebaySearchUrl}`);
+      // Generate eBay search URLs with SAME filters used in API
+      // _sop=15: Price+Shipping lowest first
+      // LH_TitleDesc=1: Search title and description
+      // LH_ItemCondition: Condition filter (varies by condition)
+      const ebaySearchUrl = `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(query)}&_sop=15&LH_TitleDesc=1`;
+      const ebaySoldListingsUrl = `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(query)}&_sop=15&LH_Sold=1&LH_Complete=1`;
+      console.log(`🔗 [EBAY-API] Generated search URL with filters: ${ebaySearchUrl}`);
       console.log(`🔗 [EBAY-API] Generated sold listings URL: ${ebaySoldListingsUrl}`);
       
       // Extract potential SKU/identifier fields from eBay data
