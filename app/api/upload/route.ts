@@ -179,10 +179,9 @@ export async function POST(request: NextRequest) {
       aiConfidence
     })
 
-    // Step 1: Create product (minimal fields due to Supabase schema cache bug)
+    // Step 1: Create product
     console.log('🔧 [UPLOAD] Creating product with userId:', userId);
-    console.log('🔧 [UPLOAD] Using minimal insert due to schema cache issues');
-
+    
     const { data: product, error: productError } = await getAdminClient()
       .from('products')
       .insert({
@@ -194,7 +193,11 @@ export async function POST(request: NextRequest) {
         status: 'uploaded',
         current_phase: 1,
         is_pipeline_running: true,
-        ai_confidence: aiConfidence
+        ai_confidence: aiConfidence,
+        // Store condition data from upload form
+        sku: sku,
+        condition_details: conditionDetails,
+        item_condition: itemCondition
       })
       .select()
       .single()
