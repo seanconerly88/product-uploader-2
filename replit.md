@@ -58,15 +58,42 @@ Preferred communication style: Simple, everyday language.
 - **Format Support**: Handles both numeric values and string formats like "7.27 oz", "2.3 kg", "500 g"
 - **Consistent Storage**: All weights stored as numeric pounds in database for consistency
 
-### Pricing Strategy (Updated October 2025)
-- **Amazon Price**: Lowest price from RapidAPI marketplace search results (up to 20 products analyzed)
-- **eBay Price**: Lowest price from eBay API marketplace search results (up to 20 items analyzed)
-- **MSRP**: Manufacturer's Suggested Retail Price from AI product research
+### Unified Pricing Strategy (Updated October 2025)
+**Quality-Filtered Marketplace Data:**
+- **Amazon Search**: RapidAPI with 4+ star filter (`rh=p_72:2661618011`)
+  - API filters results to 4+ star rated products only
+  - Client-side backup filter ensures quality threshold
+  - Fetches ~20 products from filtered results
+- **eBay Search**: eBay Finding API with quality filters
+  - TopRatedSellerOnly filter (equivalent to Amazon's star filter)
+  - FixedPrice listings only (excludes auctions for consistent pricing)
+  - PricePlusShippingLowest sort order
+  - Fetches ~20 items from filtered results
+
+**Pricing Logic:**
+- **MSRP**: Highest `product_original_price` from Amazon 4+ star results
+  - Primary source: Amazon's strike-through prices (pre-discount original prices)
+  - Fallback: AI web research if Amazon data unavailable
+  - Unified approach eliminates AI guessing when real data exists
+- **Amazon Price**: Lowest price from filtered 4+ star results
+- **eBay Price**: Lowest price from filtered TopRated + FixedPrice results
 - **Selling Price**: Manual field editable by users - final price displayed on WooCommerce
-- **RapidAPI Integration**: Real-time marketplace data scraping for accurate multi-price analysis
-- **WooCommerce Pricing**: Uses MSRP as regular price and "Selling Price" as sale price
-- **Marketplace URLs**: "View on Amazon/eBay" buttons use search URLs to show all available options, while price is from the lowest-priced specific product found
-- **Price Analytics**: System tracks bottom 5 and top 5 prices for each marketplace (stored but lowest used for pricing)
+
+**Unified Search Experience:**
+- **"View on Amazon" Link**: Includes same 4+ star filter used for pricing
+  - URL: `amazon.com/s?k={query}&rh=p_72:2661618011`
+  - User sees exact same filtered results that determined the price
+- **"View on eBay" Link**: Matches API filters (Price+Shipping: lowest first)
+  - URL includes `_sop=15` for consistent sort order
+  - Shows same quality-filtered items used for pricing
+
+**Data Consistency:**
+- All three data points (MSRP, Amazon, eBay) sourced from quality-filtered searches
+- Marketplace URLs show exact items used for pricing calculations
+- No more disconnected searches showing different products
+- Price Analytics: System tracks bottom 5 and top 5 prices for each marketplace
+
+**WooCommerce Pricing**: Uses MSRP as regular price and "Selling Price" as sale price
 
 ### Product Management (Updated October 2025)
 - **SKU Field**: Added to Condition section for inventory tracking

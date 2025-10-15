@@ -34,6 +34,8 @@ interface SearchResult {
   top_5_prices?: number[];
   avg_bottom_5?: number;
   avg_top_5?: number;
+  // MSRP from Amazon original prices (for unified pricing)
+  msrp_from_original_price?: number | null;
   // Search results URL - links to the same search used for pricing
   search_results_url?: string;
   sold_listings_url?: string; // For eBay sold listings
