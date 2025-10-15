@@ -36,7 +36,9 @@ export async function POST(
     ])
 
     // Step 2: Reset product to uploaded state with null fields (fresh card)
-    console.log(`🔄 [RETRY] Resetting product to initial state...`)
+    // NOTE: Upload hints (name_hint, model_hint, color_hint, no_model_number) are preserved
+    // and images remain in product_images table - Phase 1 will use these for reprocessing
+    console.log(`🔄 [RETRY] Resetting product to initial state (preserving hints & images)...`)
     await supabase
       .from('products')
       .update({
@@ -78,6 +80,11 @@ export async function POST(
         
         // Update timestamp
         updated_at: new Date().toISOString()
+        
+        // PRESERVED (not reset):
+        // - name_hint, model_hint, color_hint, no_model_number (upload hints)
+        // - product_images table (images)
+        // These will be used by Phase 1 during reprocessing
       })
       .eq('id', productId)
 
