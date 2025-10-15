@@ -33,7 +33,7 @@ export function PhotoUpload() {
   const [noModelNumber, setNoModelNumber] = useState<boolean>(false);
   const [sku, setSku] = useState<string>("");
   const [conditionDetails, setConditionDetails] = useState<string>("");
-  const [itemCondition, setItemCondition] = useState<string>("New");
+  const [itemCondition, setItemCondition] = useState<string>("new");
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -498,7 +498,7 @@ export function PhotoUpload() {
                       disabled={uploading}
                     >
                       {ITEM_CONDITIONS.map((cond) => (
-                        <option key={cond.value} value={cond.label}>
+                        <option key={cond.value} value={cond.value}>
                           {cond.label}
                         </option>
                       ))}
