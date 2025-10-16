@@ -348,7 +348,10 @@ export async function POST(request: NextRequest) {
       brand: finalBrand,
       category: finalCategory,
       imageUrls,
-      supabase: getAdminClient()
+      supabase: getAdminClient(),
+      sku,
+      itemCondition,
+      conditionDetails
     })
 
     // Respond to user immediately
@@ -370,7 +373,7 @@ export async function POST(request: NextRequest) {
 
 // --- Pipeline background processing ---
 // Export so it can be used by retry-pipeline
-export async function runPipelinePhasesInBackground({ product, productName, model, brand, category, imageUrls, supabase }: any) {
+export async function runPipelinePhasesInBackground({ product, productName, model, brand, category, imageUrls, supabase, sku, itemCondition, conditionDetails }: any) {
   try {
     // --- ENRICHMENT: Get model, brand, category from AI API ---
     let enrichedModel = model;
