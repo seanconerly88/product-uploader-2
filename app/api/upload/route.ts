@@ -206,12 +206,21 @@ export async function POST(request: NextRequest) {
     console.log('✅ [UPLOAD] Product created successfully:', product.id);
     
     // Step 1.5: Update condition fields separately (bypasses cache constraint issues)
+    console.log('🔍 [UPLOAD] Condition field values received:', {
+      sku: sku || '(empty)',
+      conditionDetails: conditionDetails || '(empty)',
+      itemCondition: itemCondition || '(empty)',
+      willUpdate: !!(sku || conditionDetails || itemCondition)
+    });
+    
     if (sku || conditionDetails || itemCondition) {
       console.log('📝 [UPLOAD] Updating condition fields...');
       const updateData: any = {};
       if (sku) updateData.sku = sku;
       if (conditionDetails) updateData.condition_details = conditionDetails;
       if (itemCondition) updateData.item_condition = itemCondition;
+      
+      console.log('📝 [UPLOAD] Update data object:', updateData);
       
       const { error: updateError } = await getAdminClient()
         .from('products')
