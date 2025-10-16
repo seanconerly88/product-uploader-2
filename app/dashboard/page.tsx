@@ -1257,27 +1257,13 @@ export default function Dashboard() {
                       Published on {new Date(product.publishedAt).toLocaleDateString()} at {new Date(product.publishedAt).toLocaleTimeString()}
                     </div>
                     
-                    {product.technical_specs && (() => {
-                      try {
-                        const specs = typeof product.technical_specs === 'string' ? JSON.parse(product.technical_specs) : product.technical_specs;
-                        const keySpecs = Object.entries(specs || {}).slice(0, 3);
-                        
-                        if (keySpecs.length > 0) {
-                          return (
-                            <div className="text-sm">
-                              <span className="text-neutral-400">Key Specs: </span>
-                              <span className="text-neutral-200">
-                                {keySpecs.map(([key, value]) => `${key}: ${value}`).join(", ")}
-                                {Object.keys(specs || {}).length > 3 && ` (+${Object.keys(specs).length - 3} more)`}
-                              </span>
-                            </div>
-                          );
-                        }
-                      } catch (error) {
-                        console.warn('Failed to parse technical specs:', error);
-                      }
-                      return null;
-                    })()}
+                    {(product.sku || product.item_condition) && (
+                      <div className="text-sm text-neutral-400">
+                        {product.sku && <span className="text-neutral-200">{product.sku}</span>}
+                        {product.sku && product.item_condition && <span> - </span>}
+                        {product.item_condition && <span className="text-neutral-200 capitalize">{product.item_condition}</span>}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-3">
