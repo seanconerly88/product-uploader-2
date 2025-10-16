@@ -3,6 +3,38 @@ import { getAdminClient } from '@/lib/supabase/admin'
 import { NextRequest, NextResponse } from 'next/server'
 import { claudeService } from '@/lib/ai-services'
 
+// Weight normalization: Convert ALL weights to pounds
+function normalizeWeightToPounds(weight: string | number): string {
+  if (!weight) return 'Not specified';
+  
+  const weightStr = typeof weight === 'number' ? weight.toString() : weight;
+  const match = weightStr.match(/([\d.]+)\s*(oz|ounces?|lbs?|pounds?|kg|kilograms?|g|grams?|mg|milligrams?)?/i);
+  
+  if (!match) return weightStr; // Return as-is if no match
+  
+  const value = parseFloat(match[1]);
+  const unit = (match[2] || 'lb').toLowerCase();
+  
+  let pounds: number;
+  
+  // Convert to pounds
+  if (unit.startsWith('oz') || unit.startsWith('ounce')) {
+    pounds = value / 16; // 16 oz = 1 lb
+  } else if (unit.startsWith('kg') || unit.startsWith('kilogram')) {
+    pounds = value * 2.20462; // 1 kg = 2.20462 lbs
+  } else if (unit === 'g' || unit.startsWith('gram')) {
+    pounds = value / 453.592; // 453.592 g = 1 lb
+  } else if (unit === 'mg' || unit.startsWith('milligram')) {
+    pounds = value / 453592; // 453,592 mg = 1 lb
+  } else {
+    // Already in pounds or lbs
+    pounds = value;
+  }
+  
+  // Round to nearest whole number
+  return `${Math.round(pounds)} lbs`;
+}
+
 interface _UploadResponse {
   type: 'status' | 'progress' | 'complete' | 'error'
   message?: string
@@ -62,6 +94,11 @@ export async function POST(request: NextRequest) {
       model_hint: manualModel, 
       color_hint: productColor, 
       no_model_number: noModelNumber 
+    })
+    console.log('📦 [UPLOAD] Condition fields from form:', {
+      sku: sku || '(empty)',
+      conditionDetails: conditionDetails || '(empty)', 
+      itemCondition: itemCondition || '(empty)'
     })
 
     // Validation
@@ -686,7 +723,7 @@ export async function runPipelinePhasesInBackground({ product, productName, mode
       brand: enrichedBrand || 'Unknown',
       category: enrichedCategory || 'Electronics',
       year: enrichData?.yearReleased || new Date().getFullYear().toString(),
-      weight: enrichData?.dimensions?.weight || 'Not specified',
+      weight: normalizeWeightToPounds(enrichData?.dimensions?.weight || 'Not specified'),
       dimensions: enrichData?.dimensions ? 
         `${enrichData.dimensions.length || 'N/A'} x ${enrichData.dimensions.width || 'N/A'} x ${enrichData.dimensions.height || 'N/A'}` 
         : 'Not specified'
