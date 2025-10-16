@@ -243,6 +243,13 @@ export function PhotoUpload() {
       return;
     }
 
+    // ✅ Save condition fields to localStorage so UploadDialog can access them
+    localStorage.setItem('upload_sku', sku.trim());
+    localStorage.setItem('upload_itemCondition', itemCondition);
+    localStorage.setItem('upload_conditionDetails', conditionDetails.trim());
+    
+    console.log('💾 [PhotoUpload] Saved condition fields to localStorage:', { sku, itemCondition, conditionDetails });
+    
     setUploading(true);
 
     try {

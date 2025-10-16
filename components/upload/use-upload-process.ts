@@ -203,6 +203,17 @@ export function useUploadProcess({
         formData.append("manualModel", manualModelNumber.trim());
       }
 
+      // ✅ ADD CONDITION FIELDS (from localStorage)
+      const sku = localStorage.getItem('upload_sku') || '';
+      const itemCondition = localStorage.getItem('upload_itemCondition') || '';
+      const conditionDetails = localStorage.getItem('upload_conditionDetails') || '';
+      
+      if (sku.trim()) formData.append("sku", sku.trim());
+      if (itemCondition) formData.append("itemCondition", itemCondition);
+      if (conditionDetails.trim()) formData.append("conditionDetails", conditionDetails.trim());
+      
+      console.log('📦 [UPLOAD] Condition fields from localStorage:', { sku, itemCondition, conditionDetails });
+
       try {
         updateState({ statusMessage: "Connecting to server..." });
         
