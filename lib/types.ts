@@ -721,6 +721,9 @@ export interface UploadDialogProps {
   files: File[];
   productName?: string;
   manualModelNumber?: string;
+  sku?: string;
+  itemCondition?: string;
+  conditionDetails?: string;
 }
 
 // =====================================================

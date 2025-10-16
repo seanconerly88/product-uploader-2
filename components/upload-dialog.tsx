@@ -23,6 +23,9 @@ export function UploadDialog({
   files,
   productName,
   manualModelNumber,
+  sku,
+  itemCondition,
+  conditionDetails,
 }: UploadDialogProps) {
   // Ensure files is always an array before passing to hook
   const safeFiles = files && Array.isArray(files) ? files : [];
@@ -56,7 +59,7 @@ export function UploadDialog({
     publishWithFiles,
     handleSaveDraft,
     handleClose: closeProcess,
-  } = useUploadProcess({ isOpen, files: safeFiles, onSuccess, productName, manualModelNumber });
+  } = useUploadProcess({ isOpen, files: safeFiles, onSuccess, productName, manualModelNumber, sku, itemCondition, conditionDetails });
 
   // Early return after hooks are called
   if (!files || !Array.isArray(files) || files.length === 0) {
