@@ -179,7 +179,7 @@ export async function POST(request: NextRequest) {
       aiConfidence
     })
 
-    // Step 1: Create product
+    // Step 1: Create product (without condition fields due to Supabase cache issues)
     console.log('🔧 [UPLOAD] Creating product with userId:', userId);
     
     const { data: product, error: productError } = await getAdminClient()
@@ -193,10 +193,7 @@ export async function POST(request: NextRequest) {
         status: 'uploaded',
         current_phase: 1,
         is_pipeline_running: true,
-        ai_confidence: aiConfidence,
-        sku: sku,
-        condition_details: conditionDetails,
-        item_condition: itemCondition
+        ai_confidence: aiConfidence
       })
       .select()
       .single()
@@ -207,6 +204,26 @@ export async function POST(request: NextRequest) {
     }
     
     console.log('✅ [UPLOAD] Product created successfully:', product.id);
+    
+    // Step 1.5: Update condition fields separately (bypasses cache constraint issues)
+    if (sku || conditionDetails || itemCondition) {
+      console.log('📝 [UPLOAD] Updating condition fields...');
+      const updateData: any = {};
+      if (sku) updateData.sku = sku;
+      if (conditionDetails) updateData.condition_details = conditionDetails;
+      if (itemCondition) updateData.item_condition = itemCondition;
+      
+      const { error: updateError } = await getAdminClient()
+        .from('products')
+        .update(updateData)
+        .eq('id', product.id);
+      
+      if (updateError) {
+        console.warn('⚠️ [UPLOAD] Failed to update condition fields (non-critical):', updateError.message);
+      } else {
+        console.log('✅ [UPLOAD] Condition fields updated successfully');
+      }
+    }
 
     // Step 2: Upload images
     const imageUrls: string[] = []
