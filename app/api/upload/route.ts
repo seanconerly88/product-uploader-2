@@ -230,7 +230,10 @@ export async function POST(request: NextRequest) {
         status: 'uploaded',
         current_phase: 1,
         is_pipeline_running: true,
-        ai_confidence: aiConfidence
+        ai_confidence: aiConfidence,
+        sku: sku,
+        item_condition: itemCondition,
+        condition_details: conditionDetails
       })
       .select()
       .single()
@@ -240,36 +243,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Failed to create product: ${productError.message}` }, { status: 500 })
     }
     
-    console.log('✅ [UPLOAD] Product created successfully:', product.id);
-    
-    // Step 1.5: Update condition fields separately (bypasses cache constraint issues)
-    console.log('🔍 [UPLOAD] Condition field values received:', {
-      sku: sku || '(empty)',
-      conditionDetails: conditionDetails || '(empty)',
-      itemCondition: itemCondition || '(empty)',
-      willUpdate: !!(sku || conditionDetails || itemCondition)
-    });
-    
-    if (sku || conditionDetails || itemCondition) {
-      console.log('📝 [UPLOAD] Updating condition fields...');
-      const updateData: any = {};
-      if (sku) updateData.sku = sku;
-      if (conditionDetails) updateData.condition_details = conditionDetails;
-      if (itemCondition) updateData.item_condition = itemCondition;
-      
-      console.log('📝 [UPLOAD] Update data object:', updateData);
-      
-      const { error: updateError } = await getAdminClient()
-        .from('products')
-        .update(updateData)
-        .eq('id', product.id);
-      
-      if (updateError) {
-        console.warn('⚠️ [UPLOAD] Failed to update condition fields (non-critical):', updateError.message);
-      } else {
-        console.log('✅ [UPLOAD] Condition fields updated successfully');
-      }
-    }
+    console.log('✅ [UPLOAD] Product created successfully with condition fields:', product.id);
 
     // Step 2: Upload images
     const imageUrls: string[] = []
@@ -891,16 +865,17 @@ export async function runPipelinePhasesInBackground({ product, productName, mode
         return Object.keys(builtSpecs).length > 0 ? builtSpecs : { Status: 'Specifications being processed' };
       })(),
       
-      // ✅ FIXED: Structure dimensions properly with width, height, length, weight
+      // ✅ FIXED: Structure dimensions properly with width, height, length, weight (NORMALIZED)
       dimensions: (() => {
         const dims = enrichData?.dimensions || {};
+        const rawWeight = dims?.weight || dims?.Weight || 'Not found';
         
         // Return structured dimensions that match expected format
         return {
           width: dims?.width || dims?.Width || 'Not found',
           height: dims?.height || dims?.Height || 'Not found', 
           length: dims?.length || dims?.Length || 'Not found',
-          weight: dims?.weight || dims?.Weight || 'Not found'
+          weight: rawWeight !== 'Not found' ? normalizeWeightToPounds(rawWeight) : 'Not found'
         };
       })(),
       
