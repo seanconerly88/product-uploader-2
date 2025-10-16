@@ -266,6 +266,12 @@ export function PhotoUpload() {
       formData.append("noModelNumber", noModelNumber.toString());
       
       // Add condition fields
+      console.log('🔍 [PhotoUpload] Condition field values BEFORE appending:', {
+        sku: sku || '(empty)',
+        itemCondition: itemCondition || '(empty)',
+        conditionDetails: conditionDetails || '(empty)'
+      });
+      
       if (sku.trim()) {
         formData.append("sku", sku.trim());
       }
@@ -278,7 +284,10 @@ export function PhotoUpload() {
         productName: productName.trim() || '(none)',
         manualModel: !noModelNumber ? manualModelNumber.trim() : '(none - AI will detect)',
         productColor: productColor.trim(),
-        noModelNumber
+        noModelNumber,
+        sku: sku || '(empty)',
+        itemCondition: itemCondition || '(empty)',
+        conditionDetails: conditionDetails || '(empty)'
       });
 
       const response = await fetch('/api/upload', {
