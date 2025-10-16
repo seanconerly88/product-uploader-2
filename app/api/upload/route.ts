@@ -630,8 +630,8 @@ export async function runPipelinePhasesInBackground({ product, productName, mode
       product_name: productName,
       model: enrichedModel,
       confidence: 95, // Example value
-      item_condition: 'good',
-      condition_details: 'AI analyzed product in good condition',
+      item_condition: itemCondition || 'good',  // ✅ USE USER'S CONDITION
+      condition_details: conditionDetails || 'AI analyzed product in good condition',  // ✅ USE USER'S DETAILS
       detected_categories: [enrichedCategory || 'Electronics'], // TEXT[]
       detected_brands: [enrichedBrand || 'Generic'], // TEXT[]
       color_analysis: { primary_colors: ['black', 'silver'] }, // JSONB
