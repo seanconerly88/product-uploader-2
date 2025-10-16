@@ -179,32 +179,35 @@ export async function POST(request: NextRequest) {
       aiConfidence
     })
 
-    // Step 1: Create product
+    // Step 1: Create product using SQL function (bypasses Supabase cache issues)
     console.log('🔧 [UPLOAD] Creating product with userId:', userId);
     
-    const { data: product, error: productError } = await getAdminClient()
-      .from('products')
-      .insert({
-        user_id: userId,
-        name: finalProductName,
-        model: finalModel,
-        brand: finalBrand,
-        category: finalCategory,
-        status: 'uploaded',
-        current_phase: 1,
-        is_pipeline_running: true,
-        ai_confidence: aiConfidence,
-        // Store condition data from upload form
-        sku: sku,
-        condition_details: conditionDetails,
-        item_condition: itemCondition
+    const { data: productData, error: productError } = await getAdminClient()
+      .rpc('insert_product_direct', {
+        p_user_id: userId,
+        p_name: finalProductName,
+        p_model: finalModel,
+        p_brand: finalBrand,
+        p_category: finalCategory,
+        p_status: 'uploaded',
+        p_current_phase: 1,
+        p_is_pipeline_running: true,
+        p_ai_confidence: aiConfidence,
+        p_sku: sku,
+        p_condition_details: conditionDetails,
+        p_item_condition: itemCondition
       })
-      .select()
-      .single()
 
     if (productError) {
       console.error('❌ [UPLOAD] Product creation failed:', productError);
       return NextResponse.json({ error: `Failed to create product: ${productError.message}` }, { status: 500 })
+    }
+    
+    const product = Array.isArray(productData) ? productData[0] : productData;
+    
+    if (!product || !product.id) {
+      console.error('❌ [UPLOAD] Product creation returned invalid data:', productData);
+      return NextResponse.json({ error: 'Failed to create product: Invalid response' }, { status: 500 })
     }
     
     console.log('✅ [UPLOAD] Product created successfully:', product.id);
