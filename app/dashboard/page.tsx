@@ -1143,6 +1143,24 @@ export default function Dashboard() {
                         </div>
                       )}
 
+                      {isCompleted && (product.sku || product.item_condition || product.shipping_class) && (
+                        <div className="text-xs text-neutral-400 space-y-1 mt-3">
+                          {(product.sku || product.item_condition) && (
+                            <div>
+                              {product.sku && <span className="text-neutral-200">{product.sku}</span>}
+                              {product.sku && product.item_condition && <span> - </span>}
+                              {product.item_condition && <span className="text-neutral-200 capitalize">{product.item_condition}</span>}
+                            </div>
+                          )}
+                          {product.shipping_class && (
+                            <div>
+                              <span className="text-neutral-400">Shipping: </span>
+                              <span className="text-neutral-200">{product.shipping_class}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
                       {isCompleted && ((product.key_features?.length || 0) > 0 || product.technical_specs || product.dimensions) && (
                         <div className="mt-3 space-y-2">
                           {(product.key_features?.length || 0) > 0 && (
