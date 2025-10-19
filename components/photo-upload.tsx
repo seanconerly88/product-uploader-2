@@ -560,7 +560,10 @@ export function PhotoUpload() {
                   <select
                     id="shipping-class"
                     value={shippingClass}
-                    onChange={(e) => setShippingClass(e.target.value)}
+                    onChange={(e) => {
+                      console.log('🚢 [SHIPPING] Dropdown changed to:', e.target.value);
+                      setShippingClass(e.target.value);
+                    }}
                     className="w-full mt-2 px-3 py-2 bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-md text-neutral-800 dark:text-neutral-200 text-sm"
                     disabled={uploading}
                   >
