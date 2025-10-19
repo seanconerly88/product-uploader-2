@@ -1276,7 +1276,7 @@ export default function Dashboard() {
                             {product.item_condition && <span className="text-neutral-200 capitalize">{product.item_condition}</span>}
                           </div>
                         )}
-                        {product.shipping_class && product.shipping_class !== 'No shipping class' && (
+                        {product.shipping_class && (
                           <div>
                             <span className="text-neutral-400">Shipping: </span>
                             <span className="text-neutral-200">{product.shipping_class}</span>
