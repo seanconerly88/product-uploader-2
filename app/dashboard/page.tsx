@@ -405,6 +405,7 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
   const [condition, setCondition] = useState(product.item_condition || 'New');
   const [conditionDetails, setConditionDetails] = useState(product.condition_details || '');
   const [sku, setSku] = useState(product.sku || '');
+  const shippingClass = product.shipping_class || 'Not specified';
   const [sellingPrice, setSellingPrice] = useState(product.selling_price?.toString() || '');
   const [description, setDescription] = useState(product.description || '');
   const [seoTitle, setSeoTitle] = useState(product.seo_title || '');
@@ -624,6 +625,12 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
                 <label className="text-xs text-neutral-400 uppercase tracking-wide">Condition Details</label>
                 <div className="w-full mt-1 px-3 py-2 bg-neutral-900/60 border border-neutral-800 rounded-md text-neutral-300 text-sm min-h-[5rem] whitespace-pre-wrap">
                   {conditionDetails || 'Not specified'}
+                </div>
+              </div>
+              <div>
+                <label className="text-xs text-neutral-400 uppercase tracking-wide">Shipping Class</label>
+                <div className="w-full mt-1 px-3 py-2 bg-neutral-900/60 border border-neutral-800 rounded-md text-neutral-300 text-sm">
+                  {shippingClass}
                 </div>
               </div>
             </div>
