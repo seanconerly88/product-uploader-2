@@ -215,10 +215,10 @@ export function useUploadProcess({
       if (sku && sku.trim()) formData.append("sku", sku.trim());
       if (itemCondition) formData.append("itemCondition", itemCondition);
       if (conditionDetails && conditionDetails.trim()) formData.append("conditionDetails", conditionDetails.trim());
-      if (shippingClass !== undefined) formData.append("shippingClass", shippingClass);
+      if (shippingClass?.trim()) formData.append("shippingClass", shippingClass.trim());
       
       console.log('📦 [UPLOAD] Condition fields from props:', { sku, itemCondition, conditionDetails, shippingClass });
-      console.log('📤 [UPLOAD] Appending to FormData - shippingClass:', shippingClass);
+      console.log('📤 [UPLOAD] FormData shipping class:', shippingClass?.trim() ? `"${shippingClass.trim()}"` : '(empty/whitespace)');
 
       try {
         updateState({ statusMessage: "Connecting to server..." });
