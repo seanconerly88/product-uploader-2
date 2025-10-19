@@ -23,6 +23,7 @@ type Product = {
   item_condition?: string | null;
   condition_details?: string | null;
   sku?: string | null;
+  shipping_class?: string | null;
   seo_title?: string | null;
   meta_description?: string | null;
   url_slug?: string | null;
@@ -847,7 +848,8 @@ export default function Dashboard() {
           images: imageUrls,
           specifications: {},
           stockQuantity: 1,
-          status: 'draft'
+          status: 'draft',
+          shippingClass: product.shipping_class || ''
         }
       };
 

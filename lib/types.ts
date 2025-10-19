@@ -549,6 +549,7 @@ export interface WordPressPublishData {
   condition: string;
   brand: string;
   specifications: Record<string, string>;
+  shippingClass?: string;
 }
 
 export interface PublishResponse {
@@ -638,6 +639,10 @@ export interface ProductItem {
   platforms?: string[];
   brand?: string;
   category?: string;
+  sku?: string;
+  item_condition?: string;
+  condition_details?: string;
+  shipping_class?: string;
   
   // Additional analysis data
   analysisData?: {

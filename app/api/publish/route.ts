@@ -112,6 +112,7 @@ interface WooCommerceProduct {
   stock_status: "instock" | "outofstock" | "onbackorder";
   catalog_visibility: "visible" | "catalog" | "search" | "hidden";
   featured: boolean;
+  shipping_class?: string;
   categories: { id?: number; name: string }[];
   tags: { id?: number; name: string }[];
   images: { id?: number; src?: string; name?: string; alt?: string }[];
@@ -223,6 +224,7 @@ async function publishToWordPress(
       manage_stock: true,
       stock_quantity: data.stockQuantity || 1,
       stock_status: "instock",
+      shipping_class: data.shippingClass || "",
       categories: (data.categories || []).map((cat) => ({ name: cat })),
       tags: (data.tags || []).map((tag) => ({ name: tag })),
       images: productImages,
