@@ -724,6 +724,7 @@ export interface UploadDialogProps {
   sku?: string;
   itemCondition?: string;
   conditionDetails?: string;
+  shippingClass?: string;
 }
 
 // =====================================================

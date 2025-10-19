@@ -34,6 +34,7 @@ export function PhotoUpload() {
   const [sku, setSku] = useState<string>("");
   const [conditionDetails, setConditionDetails] = useState<string>("");
   const [itemCondition, setItemCondition] = useState<string>("new");
+  const [shippingClass, setShippingClass] = useState<string>("No shipping class");
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -548,6 +549,27 @@ export function PhotoUpload() {
                     disabled={uploading}
                   />
                 </div>
+
+                <div>
+                  <Label htmlFor="shipping-class" className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                    Shipping Class (Optional)
+                  </Label>
+                  <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                    Select the shipping class for this item
+                  </p>
+                  <select
+                    id="shipping-class"
+                    value={shippingClass}
+                    onChange={(e) => setShippingClass(e.target.value)}
+                    className="w-full mt-2 px-3 py-2 bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-md text-neutral-800 dark:text-neutral-200 text-sm"
+                    disabled={uploading}
+                  >
+                    <option value="No shipping class">No shipping class</option>
+                    <option value="Heavy">Heavy</option>
+                    <option value="Local Pickup">Local Pickup</option>
+                    <option value="NO FLAT RATE">NO FLAT RATE</option>
+                  </select>
+                </div>
               </div>
             </div>
           )}
@@ -719,6 +741,7 @@ export function PhotoUpload() {
         sku={sku}
         itemCondition={itemCondition}
         conditionDetails={conditionDetails}
+        shippingClass={shippingClass}
       />
     </div>
   );

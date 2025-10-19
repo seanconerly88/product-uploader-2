@@ -87,6 +87,7 @@ export async function POST(request: NextRequest) {
     const sku = (formData.get('sku') as string) || null
     const conditionDetails = (formData.get('conditionDetails') as string) || null
     const itemCondition = (formData.get('itemCondition') as string) || null
+    const shippingClass = (formData.get('shippingClass') as string) || null
 
     console.log('📤 [UPLOAD] Files:', files.length, 'Manual data provided:', { productName, model, brand, category, manualModel })
     console.log('💾 [UPLOAD] Upload hints to save:', { 
@@ -98,7 +99,8 @@ export async function POST(request: NextRequest) {
     console.log('📦 [UPLOAD] Condition fields from form:', {
       sku: sku || '(empty)',
       conditionDetails: conditionDetails || '(empty)', 
-      itemCondition: itemCondition || '(empty)'
+      itemCondition: itemCondition || '(empty)',
+      shippingClass: shippingClass || '(empty)'
     })
 
     // Validation
@@ -233,7 +235,8 @@ export async function POST(request: NextRequest) {
         ai_confidence: aiConfidence,
         sku: sku,
         item_condition: itemCondition,
-        condition_details: conditionDetails
+        condition_details: conditionDetails,
+        shipping_class: shippingClass
       })
       .select()
       .single()

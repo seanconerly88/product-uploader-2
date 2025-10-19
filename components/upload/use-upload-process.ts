@@ -74,6 +74,7 @@ export function useUploadProcess({
   sku,
   itemCondition,
   conditionDetails,
+  shippingClass,
 }: {
   isOpen: boolean;
   files: File[];
@@ -83,6 +84,7 @@ export function useUploadProcess({
   sku?: string;
   itemCondition?: string;
   conditionDetails?: string;
+  shippingClass?: string;
 }) {
   const [state, setState] = useState<UploadState>(initialState);
 
@@ -213,8 +215,9 @@ export function useUploadProcess({
       if (sku && sku.trim()) formData.append("sku", sku.trim());
       if (itemCondition) formData.append("itemCondition", itemCondition);
       if (conditionDetails && conditionDetails.trim()) formData.append("conditionDetails", conditionDetails.trim());
+      if (shippingClass) formData.append("shippingClass", shippingClass);
       
-      console.log('📦 [UPLOAD] Condition fields from props:', { sku, itemCondition, conditionDetails });
+      console.log('📦 [UPLOAD] Condition fields from props:', { sku, itemCondition, conditionDetails, shippingClass });
 
       try {
         updateState({ statusMessage: "Connecting to server..." });
