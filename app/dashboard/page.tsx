@@ -1264,11 +1264,21 @@ export default function Dashboard() {
                       Published on {new Date(product.publishedAt).toLocaleDateString()} at {new Date(product.publishedAt).toLocaleTimeString()}
                     </div>
                     
-                    {(product.sku || product.item_condition) && (
-                      <div className="text-sm text-neutral-400">
-                        {product.sku && <span className="text-neutral-200">{product.sku}</span>}
-                        {product.sku && product.item_condition && <span> - </span>}
-                        {product.item_condition && <span className="text-neutral-200 capitalize">{product.item_condition}</span>}
+                    {(product.sku || product.item_condition || product.shipping_class) && (
+                      <div className="text-sm text-neutral-400 space-y-1">
+                        {(product.sku || product.item_condition) && (
+                          <div>
+                            {product.sku && <span className="text-neutral-200">{product.sku}</span>}
+                            {product.sku && product.item_condition && <span> - </span>}
+                            {product.item_condition && <span className="text-neutral-200 capitalize">{product.item_condition}</span>}
+                          </div>
+                        )}
+                        {product.shipping_class && product.shipping_class !== 'No shipping class' && (
+                          <div>
+                            <span className="text-neutral-400">Shipping: </span>
+                            <span className="text-neutral-200">{product.shipping_class}</span>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
