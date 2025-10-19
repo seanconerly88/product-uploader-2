@@ -406,7 +406,7 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
   const [condition, setCondition] = useState(product.item_condition || 'New');
   const [conditionDetails, setConditionDetails] = useState(product.condition_details || '');
   const [sku, setSku] = useState(product.sku || '');
-  const shippingClass = product.shipping_class || 'Not specified';
+  const [shippingClass, setShippingClass] = useState(product.shipping_class || '');
   const [sellingPrice, setSellingPrice] = useState(product.selling_price?.toString() || '');
   const [description, setDescription] = useState(product.description || '');
   const [seoTitle, setSeoTitle] = useState(product.seo_title || '');
@@ -457,6 +457,7 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
     setCondition(product.item_condition || 'New');
     setConditionDetails(product.condition_details || '');
     setSku(product.sku || '');
+    setShippingClass(product.shipping_class || '');
     
     // Only update editable fields if user hasn't made unsaved changes (to preserve their work)
     if (!isDirty) {
@@ -631,7 +632,7 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
               <div>
                 <label className="text-xs text-neutral-400 uppercase tracking-wide">Shipping Class</label>
                 <div className="w-full mt-1 px-3 py-2 bg-neutral-900/60 border border-neutral-800 rounded-md text-neutral-300 text-sm">
-                  {shippingClass}
+                  {shippingClass || 'Not specified'}
                 </div>
               </div>
             </div>

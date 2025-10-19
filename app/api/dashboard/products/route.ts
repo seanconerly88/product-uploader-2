@@ -146,6 +146,7 @@ export async function GET(request: NextRequest) {
         item_condition: product.item_condition,
         condition_details: product.condition_details,
         sku: product.sku,
+        shipping_class: product.shipping_class,
         
         // SEO DATA - Prioritize seo_analysis_data table, fallback to products table
         seo_title: seoEnrichment?.seo_title || product.seo_title,
