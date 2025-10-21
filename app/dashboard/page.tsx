@@ -772,6 +772,20 @@ export default function Dashboard() {
   );
   const currentProducts = activeTab === 'processing' ? processingProducts : publishedProducts;
 
+  useEffect(() => {
+    const loadPublishedProducts = () => {
+      const published = products
+        .filter(p => p.status === 'published' && p.published_at)
+        .map(p => ({
+          ...p,
+          publishedAt: p.published_at!
+        }));
+      setPublishedProducts(published);
+    };
+
+    loadPublishedProducts();
+  }, [products]);
+
   const refreshProduct = async () => {
   };
 
