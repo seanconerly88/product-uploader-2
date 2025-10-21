@@ -215,6 +215,15 @@ export function PhotoUpload() {
   };
 
   const handleUpload = async () => {
+    console.log('🚀 [UPLOAD BUTTON CLICKED] Current state values:', {
+      sku,
+      itemCondition,
+      conditionDetails,
+      shippingClass,
+      productName,
+      manualModelNumber
+    });
+    
     if (files.length === 0) {
       toast.error('Please select at least one image');
       return;
