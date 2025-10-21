@@ -847,6 +847,7 @@ export default function Dashboard() {
           price: product.selling_price || product.msrp || 0,
           sku: product.sku || '',
           condition: product.item_condition || 'New',
+          conditionDetails: product.condition_details || '',
           brand: product.brand || '',
           categories: product.category ? [product.category] : [],
           tags: product.keywords || [],

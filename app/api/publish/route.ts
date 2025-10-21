@@ -103,7 +103,7 @@ interface WooCommerceProduct {
   name: string;
   type: "simple";
   status: "draft" | "pending" | "private" | "publish";
-  regular_price: string;
+  sale_price?: string;
   description: string;
   short_description: string;
   sku?: string;
@@ -118,12 +118,6 @@ interface WooCommerceProduct {
   images: { id?: number; src?: string; name?: string; alt?: string }[];
   meta_data: { key: string; value: string | number }[];
   slug?: string;
-  weight?: string;
-  dimensions?: {
-    length: string;
-    width: string;
-    height: string;
-  };
 }
 
 async function publishToWordPress(
@@ -220,7 +214,7 @@ async function publishToWordPress(
           ? data.description.substring(0, 200) + "..."
           : data.description,
       sku: uniqueSku,
-      regular_price: data.price.toString(),
+      sale_price: data.price > 0 ? data.price.toString() : undefined,
       manage_stock: true,
       stock_quantity: data.stockQuantity || 1,
       stock_status: "instock",
@@ -233,6 +227,7 @@ async function publishToWordPress(
         { key: "_brand", value: data.brand || "" },
         { key: "_flip_forge_processed", value: "true" },
         { key: "_processing_date", value: new Date().toISOString() },
+        ...(data.conditionDetails ? [{ key: "_condition_details", value: data.conditionDetails }] : []),
         ...(data.specifications && typeof data.specifications === 'object' 
           ? Object.entries(data.specifications).map(([key, value]) => ({
               key: `_spec_${key.toLowerCase().replace(/\s+/g, "_")}`,

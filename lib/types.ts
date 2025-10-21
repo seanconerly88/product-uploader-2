@@ -547,6 +547,7 @@ export interface WordPressPublishData {
   sku?: string;
   stockQuantity?: number;
   condition: string;
+  conditionDetails?: string;
   brand: string;
   specifications: Record<string, string>;
   shippingClass?: string;
