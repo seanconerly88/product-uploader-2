@@ -553,7 +553,10 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
         
         console.log('💾 [SAVE] Updated originalValues.current.sellingPrice to:', originalValues.current.sellingPrice);
         
-        setTimeout(() => setSaveStatus('idle'), 2000);
+        // Reset save status immediately so publish button re-enables
+        setTimeout(() => setSaveStatus('idle'), 1500);
+        
+        // Force re-render to update isDirty calculation
         onUpdate();
       } else {
         const errorData = await response.json();
@@ -883,6 +886,9 @@ export default function Dashboard() {
           .eq('id', productId);
 
         console.log(`✅ Product published to WooCommerce as DRAFT: ${result.productUrl}`);
+        
+        // Force refresh products list to move product to Published tab
+        window.location.reload();
       }
     } catch (error) {
       console.error('Error publishing product:', error);
