@@ -875,11 +875,13 @@ export default function Dashboard() {
       const result = await response.json();
 
       if (result.success) {
+        const publishedAt = new Date().toISOString();
+        
         await supabase
           .from('products')
           .update({ 
             status: 'published',
-            published_at: new Date().toISOString(),
+            published_at: publishedAt,
             woocommerce_id: result.productId,
             woocommerce_url: result.productUrl
           })
@@ -887,8 +889,18 @@ export default function Dashboard() {
 
         console.log(`✅ Product published to WooCommerce as DRAFT: ${result.productUrl}`);
         
-        // Force refresh products list to move product to Published tab
-        window.location.reload();
+        // Immediately move product to Published tab
+        const publishedProduct = {
+          ...product,
+          status: 'published',
+          published_at: publishedAt,
+          publishedAt: publishedAt,
+          woocommerce_id: result.productId,
+          woocommerce_url: result.productUrl
+        };
+        
+        setPublishedProducts(prev => [...prev, publishedProduct]);
+        setActiveTab('published');
       }
     } catch (error) {
       console.error('Error publishing product:', error);
