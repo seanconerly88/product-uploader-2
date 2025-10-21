@@ -159,20 +159,12 @@ function MarketResearch({
       <div className="grid grid-cols-2 gap-4">
         <div>
           <FieldRow 
-            label="Amazon Price ($)" 
-            value={product.amazon_price ? `${Number(product.amazon_price).toFixed(2)}` : "—"} 
-          />
-          <FieldRow 
             label="Amazon Link" 
             value={product.amazon_search_results_url ? (
               <a href={product.amazon_search_results_url} target="_blank" rel="noopener noreferrer" className="text-orange-400 hover:underline text-xs">
                 View on Amazon
               </a>
             ) : "—"}
-          />
-          <FieldRow 
-            label="eBay Price ($)" 
-            value={product.ebay_price ? `${Number(product.ebay_price).toFixed(2)}` : "—"} 
           />
           <FieldRow 
             label="eBay Link" 
@@ -184,8 +176,6 @@ function MarketResearch({
           />
         </div>
         <div>
-          <FieldRow label="MSRP ($)" value={product.msrp ? Number(product.msrp).toFixed(2) : "—"} />
-          
           <div className="grid grid-cols-12 gap-3 py-1.5">
             <div className="col-span-4 text-neutral-400 text-sm font-semibold flex items-center gap-2">
               Selling Price ($)
@@ -1095,26 +1085,6 @@ export default function Dashboard() {
                       {product.ai_confidence && (
                         <div className="text-xs text-neutral-500 mt-1">
                           AI Confidence: {Math.round(product.ai_confidence)}%
-                        </div>
-                      )}
-
-                      {isCompleted && (product.msrp || product.amazon_price || product.ebay_price) && (
-                        <div className="flex flex-wrap gap-2 mt-3">
-                          {product.msrp && (
-                            <div className="px-2 py-1 bg-green-900/30 text-green-300 rounded text-xs">
-                              MSRP: ${Number(product.msrp).toFixed(2)}
-                            </div>
-                          )}
-                          {product.amazon_price && (
-                            <div className="px-2 py-1 bg-orange-900/30 text-orange-300 rounded text-xs">
-                              Amazon: ${Number(product.amazon_price).toFixed(2)}
-                            </div>
-                          )}
-                          {product.ebay_price && (
-                            <div className="px-2 py-1 bg-blue-900/30 text-blue-300 rounded text-xs">
-                              eBay: ${Number(product.ebay_price).toFixed(2)}
-                            </div>
-                          )}
                         </div>
                       )}
 

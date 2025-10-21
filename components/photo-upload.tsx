@@ -279,7 +279,8 @@ export function PhotoUpload() {
       console.log('🔍 [PhotoUpload] Condition field values BEFORE appending:', {
         sku: sku || '(empty)',
         itemCondition: itemCondition || '(empty)',
-        conditionDetails: conditionDetails || '(empty)'
+        conditionDetails: conditionDetails || '(empty)',
+        shippingClass: shippingClass || '(empty)'
       });
       
       if (sku.trim()) {
@@ -289,6 +290,9 @@ export function PhotoUpload() {
         formData.append("conditionDetails", conditionDetails.trim());
       }
       formData.append("itemCondition", itemCondition);
+      if (shippingClass) {
+        formData.append("shippingClass", shippingClass);
+      }
       
       console.log('📤 Sending FormData for', files.length, 'files with hints:', {
         productName: productName.trim() || '(none)',
@@ -297,7 +301,8 @@ export function PhotoUpload() {
         noModelNumber,
         sku: sku || '(empty)',
         itemCondition: itemCondition || '(empty)',
-        conditionDetails: conditionDetails || '(empty)'
+        conditionDetails: conditionDetails || '(empty)',
+        shippingClass: shippingClass || '(empty)'
       });
 
       const response = await fetch('/api/upload', {
