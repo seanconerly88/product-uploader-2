@@ -397,6 +397,7 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
   const [conditionDetails, setConditionDetails] = useState(product.condition_details || '');
   const [sku, setSku] = useState(product.sku || '');
   const [shippingClass, setShippingClass] = useState(product.shipping_class || '');
+  const [model, setModel] = useState(product.model || '');
   const [sellingPrice, setSellingPrice] = useState(product.selling_price?.toString() || '');
   const [description, setDescription] = useState(product.description || '');
   const [seoTitle, setSeoTitle] = useState(product.seo_title || '');
@@ -406,6 +407,11 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
   const [isRetrying, setIsRetrying] = useState<boolean>(false);
 
   const originalValues = useRef({
+    condition: product.item_condition || 'New',
+    conditionDetails: product.condition_details || '',
+    sku: product.sku || '',
+    shippingClass: product.shipping_class || '',
+    model: product.model || '',
     sellingPrice: product.selling_price?.toString() || '',
     description: product.description || '',
     seoTitle: product.seo_title || '',
@@ -414,12 +420,17 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
 
   const isDirty = useMemo(() => {
     return (
+      condition !== originalValues.current.condition ||
+      conditionDetails !== originalValues.current.conditionDetails ||
+      sku !== originalValues.current.sku ||
+      shippingClass !== originalValues.current.shippingClass ||
+      model !== originalValues.current.model ||
       sellingPrice !== originalValues.current.sellingPrice ||
       description !== originalValues.current.description ||
       seoTitle !== originalValues.current.seoTitle ||
       metaDescription !== originalValues.current.metaDescription
     );
-  }, [sellingPrice, description, seoTitle, metaDescription]);
+  }, [condition, conditionDetails, sku, shippingClass, model, sellingPrice, description, seoTitle, metaDescription]);
 
   useEffect(() => {
     let mounted = true;
@@ -443,14 +454,13 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
 
   // Sync local state with product changes from realtime updates
   useEffect(() => {
-    // Always sync read-only condition fields from product data
-    setCondition(product.item_condition || 'New');
-    setConditionDetails(product.condition_details || '');
-    setSku(product.sku || '');
-    setShippingClass(product.shipping_class || '');
-    
     // Only update editable fields if user hasn't made unsaved changes (to preserve their work)
     if (!isDirty) {
+      setCondition(product.item_condition || 'New');
+      setConditionDetails(product.condition_details || '');
+      setSku(product.sku || '');
+      setShippingClass(product.shipping_class || '');
+      setModel(product.model || '');
       setSellingPrice(product.selling_price?.toString() || '');
       setDescription(product.description || '');
       setSeoTitle(product.seo_title || '');
@@ -458,6 +468,11 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
       
       // Update original values ref to match new product data
       originalValues.current = {
+        condition: product.item_condition || 'New',
+        conditionDetails: product.condition_details || '',
+        sku: product.sku || '',
+        shippingClass: product.shipping_class || '',
+        model: product.model || '',
         sellingPrice: product.selling_price?.toString() || '',
         description: product.description || '',
         seoTitle: product.seo_title || '',
@@ -490,9 +505,23 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
       console.log('💾 [SAVE] Latest product selling_price from DB:', latestProduct?.selling_price);
       
       // Build update object with only fields that user actually edited
-      // Note: condition, conditionDetails, and sku are read-only (set at upload time)
       const updates: any = {};
       
+      if (condition !== originalValues.current.condition) {
+        updates.item_condition = condition;
+      }
+      if (conditionDetails !== originalValues.current.conditionDetails) {
+        updates.condition_details = conditionDetails;
+      }
+      if (sku !== originalValues.current.sku) {
+        updates.sku = sku;
+      }
+      if (shippingClass !== originalValues.current.shippingClass) {
+        updates.shipping_class = shippingClass;
+      }
+      if (model !== originalValues.current.model) {
+        updates.model = model;
+      }
       if (sellingPrice !== originalValues.current.sellingPrice) {
         const priceValue = sellingPrice ? parseFloat(sellingPrice) : null;
         updates.selling_price = priceValue;
@@ -530,12 +559,12 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
         const finalProduct = { ...latestProduct, ...updates };
         console.log('💾 [SAVE] Final product selling_price:', finalProduct.selling_price);
         
-        // Sync read-only fields from latest product data
+        // Sync all editable fields
         setCondition(finalProduct.item_condition || 'New');
         setConditionDetails(finalProduct.condition_details || '');
         setSku(finalProduct.sku || '');
-        
-        // Sync editable fields
+        setShippingClass(finalProduct.shipping_class || '');
+        setModel(finalProduct.model || '');
         const finalSellingPrice = finalProduct.selling_price?.toString() || '';
         console.log('💾 [SAVE] Setting sellingPrice state to:', finalSellingPrice);
         setSellingPrice(finalSellingPrice);
@@ -543,8 +572,13 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
         setSeoTitle(finalProduct.seo_title || '');
         setMetaDescription(finalProduct.meta_description || '');
         
-        // Update original values to reflect final saved state (only editable fields)
+        // Update original values to reflect final saved state (all editable fields)
         originalValues.current = {
+          condition: finalProduct.item_condition || 'New',
+          conditionDetails: finalProduct.condition_details || '',
+          sku: finalProduct.sku || '',
+          shippingClass: finalProduct.shipping_class || '',
+          model: finalProduct.model || '',
           sellingPrice: finalProduct.selling_price?.toString() || '',
           description: finalProduct.description || '',
           seoTitle: finalProduct.seo_title || '',
@@ -586,7 +620,20 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
             <div className="rounded-lg ring-1 ring-neutral-800 bg-neutral-900/40 p-4">
               <FieldRow label="Name" value={product.name} />
               <FieldRow label="Brand" value={product.brand} />
-              <FieldRow label="Model" value={product.model} />
+              <div className="grid grid-cols-12 gap-3 py-1.5">
+                <div className="col-span-4 text-neutral-400 text-sm font-semibold flex items-center gap-2">
+                  Model
+                </div>
+                <div className="col-span-8">
+                  <input
+                    type="text"
+                    value={model}
+                    onChange={(e) => setModel(e.target.value)}
+                    className="w-full px-3 py-1.5 bg-neutral-800 border border-neutral-700 rounded text-neutral-100 text-sm"
+                    placeholder="Enter model..."
+                  />
+                </div>
+              </div>
               <FieldRow label="Category" value={product.category} />
               <FieldRow
                 label="AI Confidence"
@@ -605,28 +652,51 @@ function ExpandedResults({ product, onUpdate, onPublish, onRetryProcessing }: { 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-neutral-400 uppercase tracking-wide">Item Condition</label>
-                  <div className="w-full mt-1 px-3 py-2 bg-neutral-900/60 border border-neutral-800 rounded-md text-neutral-300 text-sm">
-                    {condition || 'Not specified'}
-                  </div>
+                  <select
+                    value={condition}
+                    onChange={(e) => setCondition(e.target.value)}
+                    className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm"
+                  >
+                    <option value="New">New</option>
+                    <option value="Like New">Like New</option>
+                    <option value="Very Good">Very Good</option>
+                    <option value="Good">Good</option>
+                    <option value="Acceptable">Acceptable</option>
+                    <option value="For Parts">For Parts</option>
+                  </select>
                 </div>
                 <div>
                   <label className="text-xs text-neutral-400 uppercase tracking-wide">SKU</label>
-                  <div className="w-full mt-1 px-3 py-2 bg-neutral-900/60 border border-neutral-800 rounded-md text-neutral-300 text-sm">
-                    {sku || 'Not specified'}
-                  </div>
+                  <input
+                    type="text"
+                    value={sku}
+                    onChange={(e) => setSku(e.target.value)}
+                    className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm"
+                    placeholder="Enter SKU..."
+                  />
                 </div>
               </div>
               <div>
                 <label className="text-xs text-neutral-400 uppercase tracking-wide">Condition Details</label>
-                <div className="w-full mt-1 px-3 py-2 bg-neutral-900/60 border border-neutral-800 rounded-md text-neutral-300 text-sm min-h-[5rem] whitespace-pre-wrap">
-                  {conditionDetails || 'Not specified'}
-                </div>
+                <textarea
+                  value={conditionDetails}
+                  onChange={(e) => setConditionDetails(e.target.value)}
+                  className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm min-h-[5rem] resize-none"
+                  placeholder="Enter condition details..."
+                />
               </div>
               <div>
                 <label className="text-xs text-neutral-400 uppercase tracking-wide">Shipping Class</label>
-                <div className="w-full mt-1 px-3 py-2 bg-neutral-900/60 border border-neutral-800 rounded-md text-neutral-300 text-sm">
-                  {shippingClass || 'Not specified'}
-                </div>
+                <select
+                  value={shippingClass}
+                  onChange={(e) => setShippingClass(e.target.value)}
+                  className="w-full mt-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-100 text-sm"
+                >
+                  <option value="">No shipping class</option>
+                  <option value="Heavy">Heavy</option>
+                  <option value="Local Pickup">Local Pickup</option>
+                  <option value="NO FLAT RATE">NO FLAT RATE</option>
+                </select>
               </div>
             </div>
           </div>
